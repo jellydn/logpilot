@@ -69,9 +69,12 @@ impl LogParser {
             }
         }
 
-        // Extract severity
-        if let Some(severity) = self.extract_severity(content) {
-            entry.severity = severity;
+        // Extract severity, unless a structured `level` field already set it.
+        // The text scan finds words like "error" inside messages, so it only fills a gap.
+        if entry.severity == Severity::Unknown {
+            if let Some(severity) = self.extract_severity(content) {
+                entry.severity = severity;
+            }
         }
 
         // Extract service name
