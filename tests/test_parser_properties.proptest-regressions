@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc e0da78754a5c3bdc6c30c2ee65b9d6559c46553a00c9ba86473c81554fcf7a89 # shrinks to line = "\u{a0}="
+cc ccab0870386ee20ec0c2cbb24adb52a368a5005e8804f3e45e6583dce229c4bb # shrinks to lines = [""]
