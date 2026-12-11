@@ -98,12 +98,12 @@ impl FormatParser {
         while let Some(pos) = remaining.find('=') {
             found_structured = true;
 
-            // Extract key (word before =)
-            let key_start = remaining[..pos]
-                .rfind(|c: char| c.is_whitespace())
-                .map(|i| i + 1)
-                .unwrap_or(0);
-            let key = remaining[key_start..pos].trim();
+            // Extract key (text after the last whitespace before =). Splitting by
+            // char keeps multi-byte whitespace such as U+3000 off a byte boundary.
+            let key = remaining[..pos]
+                .rsplit(char::is_whitespace)
+                .next()
+                .unwrap_or("");
 
             // Extract value
             remaining = &remaining[pos + 1..];
@@ -143,7 +143,8 @@ impl FormatParser {
             let mut escaped = false;
             let mut value = String::new();
 
-            for (i, c) in rest.chars().enumerate() {
+            // Byte offsets, not char counts, because `rest` is sliced below.
+            for (i, c) in rest.char_indices() {
                 if escaped {
                     value.push(c);
                     escaped = false;
@@ -204,5 +205,22 @@ mod tests {
         assert!(FormatParser::try_parse_logfmt(&mut entry));
         assert_eq!(entry.severity, Severity::Warn);
         assert_eq!(entry.service, Some("payment".to_string()));
+    }
+
+    #[test]
+    fn test_parse_logfmt_multibyte() {
+        // A quoted CJK value and a full-width space used to slice inside a char and panic.
+        let line = "msg=\"日\" level=error\u{3000}svc=edge";
+        let mut entry = LogEntry::new(
+            uuid::Uuid::new_v4(),
+            1,
+            chrono::Utc::now(),
+            line.to_string(),
+        );
+
+        assert!(FormatParser::try_parse_logfmt(&mut entry));
+        assert_eq!(entry.parsed_fields.get("msg"), Some(&"日".to_string()));
+        assert_eq!(entry.severity, Severity::Error);
+        assert_eq!(entry.service, Some("edge".to_string()));
     }
 }
