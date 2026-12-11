@@ -15,6 +15,35 @@ pub enum Severity {
     Unknown,
 }
 
+impl Severity {
+    /// True for levels that mean something failed. `Unknown` is not severe,
+    /// even though the derived `Ord` puts it above `Fatal`.
+    pub fn is_severe(self) -> bool {
+        matches!(self, Severity::Error | Severity::Fatal)
+    }
+
+    /// The worse of two levels, where `Unknown` ranks below every known level,
+    /// so a line without a level never downgrades or replaces a real one.
+    pub fn escalate(self, other: Severity) -> Severity {
+        fn rank(s: Severity) -> u8 {
+            match s {
+                Severity::Unknown => 0,
+                Severity::Trace => 1,
+                Severity::Debug => 2,
+                Severity::Info => 3,
+                Severity::Warn => 4,
+                Severity::Error => 5,
+                Severity::Fatal => 6,
+            }
+        }
+        if rank(other) > rank(self) {
+            other
+        } else {
+            self
+        }
+    }
+}
+
 impl std::str::FromStr for Severity {
     type Err = ();
 

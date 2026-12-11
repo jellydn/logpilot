@@ -74,7 +74,7 @@ impl LogEntry {
     }
 
     pub fn is_severe(&self) -> bool {
-        matches!(self.severity, Severity::Error | Severity::Fatal)
+        self.severity.is_severe()
     }
 
     /// Extract a signature for deduplication

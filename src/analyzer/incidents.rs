@@ -43,9 +43,7 @@ impl IncidentDetector {
             // Update existing incident
             if let Some(mut incident) = self.incidents.get_mut(&id) {
                 incident.entry_count += 1;
-                if entry.severity > incident.severity {
-                    incident.severity = entry.severity;
-                }
+                incident.severity = incident.severity.escalate(entry.severity);
                 return incident.clone();
             }
         }
@@ -78,7 +76,7 @@ impl IncidentDetector {
         let severity = errors
             .iter()
             .map(|e| e.severity)
-            .max()
+            .reduce(Severity::escalate)
             .unwrap_or(Severity::Error);
 
         let _affected_services: HashSet<String> =

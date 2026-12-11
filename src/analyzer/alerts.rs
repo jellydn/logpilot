@@ -80,7 +80,7 @@ impl AlertEvaluator {
 
     /// Check for new exception
     pub fn check_new_exception(&self, pattern: &Pattern, is_new: bool) -> Option<Alert> {
-        if is_new && pattern.severity >= Severity::Error {
+        if is_new && pattern.severity.is_severe() {
             self.create_alert(
                 AlertType::NewException,
                 format!(

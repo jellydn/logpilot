@@ -80,9 +80,7 @@ impl PatternTracker {
                 // Update pattern metadata
                 tracked.pattern.last_seen = entry.timestamp;
                 tracked.pattern.occurrence_count += 1;
-                if entry.severity > tracked.pattern.severity {
-                    tracked.pattern.severity = entry.severity;
-                }
+                tracked.pattern.severity = tracked.pattern.severity.escalate(entry.severity);
 
                 // Check recurring threshold
                 if window_count >= self.recurring_threshold {
@@ -107,7 +105,7 @@ impl PatternTracker {
         self.restart_detector.check(entry);
 
         // Determine if we should create an incident
-        let should_create_incident = is_recurring || (is_new && entry.severity >= Severity::Error);
+        let should_create_incident = should_open_incident(is_new, is_recurring, entry.severity);
 
         PatternState {
             window_count,
@@ -155,6 +153,12 @@ impl PatternTracker {
     pub fn check_restart_loop(&self, service: &str) -> bool {
         self.restart_detector.is_in_loop(service)
     }
+}
+
+/// Incident rule: a recurring pattern, or the first sighting of an Error or Fatal line.
+/// Takes only scalars so a verifier can check it on the shipped code.
+pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> bool {
+    is_recurring || (is_new && severity.is_severe())
 }
 
 impl Default for PatternTracker {
