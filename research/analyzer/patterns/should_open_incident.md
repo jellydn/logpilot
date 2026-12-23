@@ -4,7 +4,7 @@
 
 ## Observations
 
-- The rule is `is_recurring || (is_new && severity.is_severe())` at `src/analyzer/patterns.rs:160`.
+- The rule is `is_recurring || (is_new && severity.is_severe())` at `src/analyzer/patterns.rs:160` (at `a4dc6ec`).
 - `is_severe` is `matches!(self, Severity::Error | Severity::Fatal)`. Commit `dc06572` made `Unknown` not severe.
 - `tests/test_parser_properties.rs` already checks the rule with proptest. That is a test, not a proof.
 

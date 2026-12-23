@@ -4,7 +4,7 @@
 
 ## Observations
 
-- `resolve` sets the status to `Resolved` and nothing else (`src/models/alert.rs:102-104`).
+- `resolve` sets the status to `Resolved` and nothing else (`src/models/alert.rs:102-104` at `a4dc6ec`).
 - No field records when an alert was resolved. `Incident` has its own `resolve`, which is out of scope.
 - `AlertEngine::resolve` calls it through `DashMap::get_mut` and stays trusted.
 
@@ -17,5 +17,5 @@
 
 This is proposed. No proof ran.
 
-- The body is one assignment, so Verus should prove it with no hints once `Alert` is inside `verus!`.
+- The body is one assignment, so Verus should prove it with no hints. `Alert` is visible to Verus through its transparent type spec.
 - It shares `same_identity` and the type specs with the acknowledge plan.

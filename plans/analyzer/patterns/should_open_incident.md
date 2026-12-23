@@ -24,7 +24,7 @@ flowchart LR
 
 **Caption:** The tracker gives three plain values to the rule and stores its decision. Only the rule and is_severe are in scope. The tracker stays trusted, because it uses async code and DashMap.
 
-The rule has no preconditions and no effects. It reads only its three arguments. Its one caller is `PatternTracker::track`, at `src/analyzer/patterns.rs:108`.
+The rule has no preconditions and no effects. It reads only its three arguments. Its one caller is `PatternTracker::track`, which stores the decision.
 
 ## Decisions
 
@@ -34,7 +34,7 @@ The rule has no preconditions and no effects. It reads only its three arguments.
 
 # Entrypoints
 
-## 1. `should_open_incident(is_new, is_recurring, severity)` → [`should_open_incident`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/analyzer/patterns.rs#L163-L173)
+## 1. `should_open_incident(is_new, is_recurring, severity)` → [`should_open_incident`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/analyzer/patterns.rs#L163-L173)
 
 - **Description:** Returns true when the pattern recurs, or when it is new and its level is Error or Fatal.
 
@@ -43,7 +43,7 @@ The rule has no preconditions and no effects. It reads only its three arguments.
 <details>
 <summary>Formal spec</summary>
 
-[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/analyzer/patterns.rs#L163-L173)
+[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/analyzer/patterns.rs#L163-L173)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -70,7 +70,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/analyzer/patterns.rs#L163-L173)
+[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/analyzer/patterns.rs#L163-L173)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -128,7 +128,7 @@ flowchart TD
 
 **Formal spec**
 
-[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/analyzer/patterns.rs#L163-L173)
+[`src/analyzer/patterns.rs:163-173`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/analyzer/patterns.rs#L163-L173)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -138,7 +138,7 @@ pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity
         !is_recurring ==> (r == (is_new && severe(severity))),
 ```
 
-[`src/models/severity.rs:21-34`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/models/severity.rs#L21-L34)
+[`src/models/severity.rs:21-34`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/severity.rs#L21-L34)
 
 ```rust
 pub open spec fn severe(s: Severity) -> bool { s is Error || s is Fatal }

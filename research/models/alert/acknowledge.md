@@ -4,7 +4,7 @@
 
 ## Observations
 
-- `acknowledge` changes the status and the time only when the status is `Active` (`src/models/alert.rs:95-100`).
+- `acknowledge` changes the status and the time only when the status is `Active` (`src/models/alert.rs:95-100` at `a4dc6ec`).
 - All fields of `Alert` are `pub`. Code outside the methods can set any status and time, and serde can load any pair.
 - `AlertEngine::acknowledge` calls it through `DashMap::get_mut` and stays trusted.
 
@@ -18,7 +18,7 @@
 
 This is proposed. No proof ran.
 
-- `Alert`, `AlertStatus` and `AlertType` go inside `verus!`. Their serde derives apply only in the normal build with `cfg_attr(not(verus_keep_ghost), …)`, each with a `// TRUSTED:` comment.
+- `Alert`, `AlertStatus` and `AlertType` stay outside `verus!`, because Verus refuses their serde derives. Transparent type specs in `src/verus_specs.rs` give Verus their fields and variants.
 - `Uuid` and `DateTime<Utc>` get opaque type specs. `Utc::now` gets an `assume_specification` that says only that it returns.
 - The SPOTs compare the status with `match`, because `==` on a derived `PartialEq` needs care in Verus.
 - The body compares `self.status == AlertStatus::Active` with the derived `PartialEq`. A reviewer's probe with the same type spec could not prove that this `==` means `is Active`. When proving the body, use `matches!(self.status, AlertStatus::Active)`, or give `==` a spec.

@@ -4,7 +4,7 @@
 
 ## Observations
 
-- The body splits the text with `split_whitespace`, hashes each word with `DefaultHasher`, and counts each bit in an `[i32; 64]` (`src/pipeline/dedup.rs:100-130`).
+- The body splits the text with `split_whitespace`, hashes each word with `DefaultHasher`, and counts each bit in an `[i32; 64]` (`src/pipeline/dedup.rs:100-130` at `a4dc6ec`).
 - Bit i of the result is 1 when its counter is above 0, so a tie gives 0 and no words give 0.
 - Each counter is an `i32`. A text with more than 2^31 − 1 words would overflow it. That needs a text of more than 2 GiB, so it is a hypothesis about inputs, not an observed defect.
 - `normalize_content`, `find_duplicate` and `add_signature` use regex and stay trusted. They do not check the length of the text.

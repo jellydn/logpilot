@@ -29,14 +29,14 @@ The text is read as a sequence of characters. The words and their hashes come fr
 
 ## Decisions
 
-- **The bit counting moves into one helper, `simhash_from_hashes(&[u64]) -> u64`.** `compute_simhash` calls it. Tests can then pin exact bits, because the word hashes are opaque. `compute_simhash` is still specified and proven as itself. This is an assumed decision.
+- **The bit counting moves into one helper, `simhash_from_hashes(&[u64]) -> u64`.** `compute_simhash` calls it. Tests can then pin exact bits, because the word hashes are opaque. `compute_simhash` is still specified as itself, and its body is still to be proven. This is an assumed decision.
 - **`split_whitespace` and `DefaultHasher` are trusted pieces with small contracts.** Verus has no spec for either. This is an assumed decision.
 - Still open: may the spec require a text of at most i32::MAX characters? Each bit counter is an `i32`. Until someone answers, the plan assumes this precondition.
 - **May the plan write these contracts into the source files?** The first request said "plan only". **Answer:** Yes, on the branch, with the two reviews. [chat, 23 Dec 03:07 UTC](pdd-chat:pkd814b683?at=2026-12-23T03%3A07%3A59.749Z)
 
 # Entrypoints
 
-## 1. `Deduplicator::compute_simhash(text)` → [`compute_simhash`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L123-L136)
+## 1. `Deduplicator::compute_simhash(text)` → [`compute_simhash`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L123-L136)
 
 - **Description:** Returns the 64-bit hash whose bit i is 1 when more than half of the text's word hashes have bit i set.
 
@@ -45,7 +45,7 @@ The text is read as a sequence of characters. The words and their hashes come fr
 <details>
 <summary>Formal spec</summary>
 
-[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L123-L136)
+[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L123-L136)
 
 ```rust
 fn compute_simhash(text: &str) -> (r: u64)
@@ -80,7 +80,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L123-L136)
+[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L123-L136)
 
 ```rust
 fn compute_simhash(text: &str) -> (r: u64)
@@ -93,7 +93,7 @@ fn compute_simhash(text: &str) -> (r: u64)
         text@.len() == 0 ==> r == 0,
 ```
 
-[`src/pipeline/dedup.rs:146-156`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L146-L156)
+[`src/pipeline/dedup.rs:146-156`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L146-L156)
 
 ```rust
 fn simhash_from_hashes(hashes: &[u64]) -> (r: u64)
@@ -103,7 +103,7 @@ fn simhash_from_hashes(hashes: &[u64]) -> (r: u64)
         r == simhash_value(hashes@, 64),
 ```
 
-[`src/pipeline/dedup.rs:69-118`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L69-L118)
+[`src/pipeline/dedup.rs:69-120`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L69-L120)
 
 ```rust
 pub open spec fn ones_at(hashes: Seq<u64>, i: nat) -> nat ...
@@ -114,7 +114,7 @@ pub uninterp spec fn word_hash(word: Seq<char>) -> u64;
 pub open spec fn word_hashes(text: Seq<char>) -> Seq<u64> { words_of(text).map_values(|w: Seq<char>| word_hash(w)) }
 ```
 
-[`src/pipeline/dedup.rs:183-197`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L183-L197)
+[`src/pipeline/dedup.rs:183-197`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L183-L197)
 
 ```rust
 // trusted
@@ -225,7 +225,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/pipeline/dedup.rs#L123-L136)
+[`src/pipeline/dedup.rs:123-136`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L123-L136)
 
 ```rust
 fn compute_simhash(text: &str) -> (r: u64)

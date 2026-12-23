@@ -4,7 +4,7 @@
 
 ## Observations
 
-- The body is `(a ^ b).count_ones()` at `src/pipeline/dedup.rs:144`.
+- The body is `(a ^ b).count_ones()` at `src/pipeline/dedup.rs:144` (at `a4dc6ec`).
 - vstd specifies `u64::count_ones` as `nat_count_ones(i as nat) as u32`.
 - `find_duplicate` calls it with a threshold of 3 bits.
 

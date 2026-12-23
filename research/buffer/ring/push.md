@@ -4,7 +4,7 @@
 
 ## Observations
 
-- `push` pops the front when `len >= capacity`, then pushes at the back (`src/buffer/ring.rs:27-33`).
+- `push` pops the front when `len >= capacity`, then pushes at the back (`src/buffer/ring.rs:27-33` at `a4dc6ec`).
 - With capacity 0, the pop does nothing and the push leaves 1 entry. So `len <= capacity` is false after one push. No caller uses capacity 0 today: `cli/watch.rs` passes 10000, and `BufferManager` passes its own setting through.
 - `cleanup` and `clear` only remove entries, so they keep `len <= capacity`. They are out of scope, so no proof covers them.
 - The existing test `test_ring_buffer_capacity_eviction` pushes 10 entries into capacity 5 and checks that the oldest is entry 5.
@@ -19,6 +19,6 @@
 
 This is proposed. No proof ran.
 
-- Put `RingBuffer` inside `verus!` with its private fields. `LogEntry` becomes an opaque type in `src/verus_specs.rs`.
+- `RingBuffer` is inside `verus!` with its private fields, read through closed spec accessors. `LogEntry` has a transparent type spec in `src/verus_specs.rs`, so the SPOTs can read `sequence`.
 - The vstd specs of `VecDeque::len`, `pop_front` and `push_back` give the sequence facts. The proof is two cases with no loop.
 - The SPOTs build entries with the trusted test helper `entry(sequence)` and read `sequence` through the transparent `LogEntry` type spec. `retention_minutes()` lets a test check the retention.

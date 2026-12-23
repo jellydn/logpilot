@@ -34,7 +34,7 @@ The buffer is read as `entries_spec()`, the sequence of its entries, oldest firs
 
 # Entrypoints
 
-## 1. `RingBuffer::push(entry)` → [`push`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+## 1. `RingBuffer::push(entry)` → [`push`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 - **Description:** Adds the entry at the end, and first drops the oldest entry when the buffer is full.
 
@@ -43,7 +43,7 @@ The buffer is read as `entries_spec()`, the sequence of its entries, oldest firs
 <details>
 <summary>Formal spec</summary>
 
-[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -80,7 +80,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -141,7 +141,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -200,7 +200,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -259,7 +259,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/0048c9e4c0f3a9c02149ea4a730b78529ee65402/src/buffer/ring.rs#L51-L69)
+[`src/buffer/ring.rs:51-69`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
