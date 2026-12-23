@@ -388,7 +388,6 @@ mod tests {
 mod spots {
     use super::*;
     use vstd::pervasive::runtime_assert;
-    use vstd::prelude::*;
 
     verus! {
 

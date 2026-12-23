@@ -102,8 +102,9 @@ impl RingBuffer {
         self.capacity
     }
 
-    /// Gets the retention time in minutes.
-    pub fn retention_minutes(&self) -> (r: u32)
+    /// Gets the retention time in minutes. Only the tests read it.
+    #[cfg(test)]
+    fn retention_minutes(&self) -> (r: u32)
         ensures
             // Note: the retention is the stored setting.
             r == self.retention_spec(),
@@ -291,7 +292,6 @@ mod tests {
 mod spots {
     use super::*;
     use vstd::pervasive::runtime_assert;
-    use vstd::prelude::*;
 
     verus! {
 
