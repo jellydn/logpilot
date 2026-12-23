@@ -1,4 +1,4 @@
-Status: draft
+Status: ready to prove
 
 # Ring Buffer Push Specification
 
@@ -29,7 +29,7 @@ The buffer is read as `entries_spec()`, the sequence of its entries, oldest firs
 ## Decisions
 
 - **`RingBuffer` goes inside `verus!` where it is.** Its fields are `usize`, `VecDeque<LogEntry>` and `u32`, and vstd has specs for `len`, `pop_front` and `push_back`. A transparent type spec gives Verus the fields of `LogEntry`, so the tests can read `sequence`. This is an assumed decision.
-- Still open: should a buffer with capacity 0 be refused, raised to 1, or keep nothing? Today `push` on such a buffer leaves 1 entry. Until someone answers, the plan assumes push requires a capacity of 1 or more, and `RingBuffer::new` requires it too, so the rule is checked where a buffer is made.
+- Still open: should a buffer with capacity 0 be refused, raised to 1, or keep nothing? Today `push` on such a buffer leaves 1 entry. Until someone answers, the plan assumes push requires a capacity of 1 or more, and `RingBuffer::new` requires it too, so the requirement sits where a buffer is made. Both makers of a buffer, `Default` and `BufferManager`, are outside `verus!`, so nothing checks them.
 - **May the plan write these contracts into the source files?** The first request said "plan only". **Answer:** Yes, on the branch, with the two reviews. [chat, 23 Dec 03:07 UTC](pdd-chat:pkd814b683?at=2026-12-23T03%3A07%3A59.749Z)
 
 # Entrypoints

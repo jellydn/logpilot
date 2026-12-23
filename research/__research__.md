@@ -15,12 +15,12 @@ LogPilot's verification plan: the ring buffer, SimHash deduplication, the incide
 
 These results come from the contracts on branch `pdd/verus-plan`. The tool is Verus 0.2026.11.29.f823b28, from `pdd-kit tool verus knowledge`.
 
-- `pdd-kit tool backend` refused every unit with the error at `src/analyzer/patterns.rs:67` ("expected one of: identifier, `::` …"). That line is a `match` arm on `dashmap::mapref::entry::Entry::Occupied(mut occupied)`, outside any `verus!` block. A real `cargo verus verify` of the crate compiled that file with 0 errors. So the refusal is about the pre-check, not about the units.
+- At the base commit `a4dc6ec`, `pdd-kit tool backend` refused every unit with a parse error it placed at `src/analyzer/patterns.rs:67`, next to the `Entry::Occupied(mut occupied)` match arm at line 66. A real `cargo verus verify` of the crate compiled that file with 0 errors. At `c143496` the same command routes every unit to "verus, in place". It does not ask Verus about a single file, because a file alone cannot build without its crate.
 - serde's `Deserialize` derive inside `verus!` fails: "trait serde_core::de::EnumAccess not declared to Verus". The probe was on `Severity`.
 - `#[cfg_attr(not(verus_keep_ghost), derive(Serialize, Deserialize))]` on `Severity` fails differently: every other serde struct with a `Severity` field (for example `LogEntry`) then loses `Deserialize` under Verus (`E0277`). So `Severity` must stay outside `verus!`.
 - A transparent `#[verifier::external_type_specification] pub struct ExSeverity(crate::models::Severity);` works. A verified `impl Severity { fn is_severe … }` then checks.
 - An opaque `external_type_specification` of `Deduplicator` works. A verified `impl Deduplicator` with the SimHash functions then checks.
-- At the commit the plan links name, `cargo verus verify --fwd-verus-args-to roots --tests` printed "39 verified, 0 errors" for the library tests and 0 errors for every other target. Every function body is still a planning stub, so this checks the contracts and tests, not the bodies.
+- At the commit the plan links name, `cargo verus verify --fwd-verus-args-to roots --tests` printed "8 verified, 0 errors" for the library, "39 verified, 0 errors" for the library tests, and 0 errors for every other target. Every function body is still a planning stub, so this checks the contracts and tests, not the bodies.
 - `pdd-kit tool verus trust --files <the six files and src/verus_specs.rs>` printed "trust account: justified", and Verus rejected all 20 refuted tests. It passed only with the mise shims off PATH: with them on, it reports 13 build-environment problems.
 - No CI job runs the trust gate yet: `.github/pdd-kit/trust-gate.mjs` does not exist, and `.github/workflows/ci.yml` has no Verus step. The gate is manual for now.
 - The shipped binary is built with Rust 1.99 (`rust-toolchain.toml`), and Verus checks with Rust 1.100. Pinning 1.100 would make them the same.

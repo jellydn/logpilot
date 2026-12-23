@@ -13,4 +13,4 @@ LogPilot's verification plan: the ring buffer, SimHash deduplication, the incide
 
 ## Status
 
-Every plan is a draft. The contracts and tests are in the source, and Verus checks them. Every body is still a planning stub, so nothing is proven. Independent review is in progress.
+Every plan is ready to prove. The contracts and tests are in the source, and Verus checks them. Two independent reviewers approved them in the same round. Every body is still a planning stub, so nothing is proven. Ready to prove is not permission to prove.

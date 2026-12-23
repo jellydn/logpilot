@@ -18,4 +18,4 @@
 This is proposed. No proof ran.
 
 - Prove a lemma that `nat_count_ones(x as nat) == differing_bits(a, b, 64)` when `x == a ^ b`. Do it by induction on the bit place, with `bit_vector` steps for one bit.
-- The SPOTs need `differing_bits` on constants. Use `assert(…) by (compute)` in each SPOT if plain unfolding fails. This is planned, not tried.
+- The SPOTs evaluate `differing_bits` on constants with `assert(…) by (compute)`, and Verus checks them. The lemma that connects `count_ones` to `differing_bits` is still to be proven.

@@ -1,4 +1,4 @@
-Status: draft
+Status: ready to prove
 
 # Incident Rule Specification
 

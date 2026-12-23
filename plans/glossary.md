@@ -139,7 +139,7 @@ Verus sees its seven variants through a transparent type spec, because the enum 
 Verus sees their fields and variants through transparent type specs, because they stay outside `verus!` for their serde derives. → [`src/verus_specs.rs:42-52`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/verus_specs.rs#L42-L52)
 
 **`LogEntry`** *(assumed)*:
-Verus sees its fields through a transparent type spec, so the ring buffer tests can read `sequence`. No contract reads a field. → [`src/verus_specs.rs:57-59`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/verus_specs.rs#L57-L59)
+Verus sees its fields through a transparent type spec, so the ring buffer tests can read `sequence`. No production entrypoint contract reads inside a log entry. → [`src/verus_specs.rs:57-59`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/verus_specs.rs#L57-L59)
 
 **`Deduplicator`** *(assumed)*:
 Verus sees it as an opaque type. No proof reads its maps, queue or clock. → [`src/verus_specs.rs:61-64`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/verus_specs.rs#L61-L64)
@@ -148,7 +148,7 @@ Verus sees it as an opaque type. No proof reads its maps, queue or clock. → [`
 `Display` on `Severity`, `AlertType` and `AlertStatus` writes fixed names. `Default` on `RingBuffer` calls the verified `new(10000, 30)`. The other `Default` impls call plain `new` functions. No proof calls them. → [`src/buffer/ring.rs:177-178`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L177-L178)
 
 **Test helpers `entry`, `alert` and `same_time`** *(assumed)*:
-`entry` builds a log entry with the given sequence. `alert` builds an ErrorRate alert with the given status and time. `same_time` is Option's and chrono's own `==`. Every test run executes them. → [`src/models/alert.rs:209-213`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L209-L213)
+`entry` builds a log entry with the given sequence. `alert` builds an ErrorRate alert with the given status, and with or without an acknowledgement time. `same_time` is Option's and chrono's own `==`. Every test run executes them. → [`src/models/alert.rs:209-213`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L209-L213)
 
 **Planning stubs** *(assumed)*:
 Each in-scope body is `external_body` until the prover removes the attribute and proves it. Nothing is proven yet. → [`src/buffer/ring.rs:51-55`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/buffer/ring.rs#L51-L55)
