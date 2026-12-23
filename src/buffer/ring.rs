@@ -50,8 +50,6 @@ impl RingBuffer {
 
     /// Adds an entry at the end of the buffer. When the buffer is full, it first drops
     /// the oldest entry. The buffer is read as the sequence of its entries, oldest first.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     pub fn push(&mut self, entry: LogEntry)
         requires
             // The buffer has room for at least one entry.
@@ -144,11 +142,9 @@ impl RingBuffer {
         }
     }
 
-
     pub fn is_empty(&self) -> bool {
         self.buffer.is_empty()
     }
-
 
     /// Clear all entries
     pub fn clear(&mut self) {

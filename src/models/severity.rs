@@ -26,8 +26,6 @@ pub open spec fn severe(s: Severity) -> bool {
 impl Severity {
     /// True for levels that mean something failed. `Unknown` is not severe,
     /// even though the derived `Ord` puts it above `Fatal`.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     pub fn is_severe(self) -> (r: bool)
         ensures
             // A level is severe exactly when it is Error or Fatal.

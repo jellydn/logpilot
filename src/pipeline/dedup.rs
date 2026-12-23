@@ -119,12 +119,139 @@ pub open spec fn word_hashes(text: Seq<char>) -> Seq<u64> {
     words_of(text).map_values(|w: Seq<char>| word_hash(w))
 }
 
+/// The number of set bits of `x` below `n`, counted in the same order as `differing_bits`.
+spec fn set_bits_below(x: u64, n: nat) -> nat
+    decreases n,
+{
+    if n == 0 {
+        0
+    } else {
+        set_bits_below(x, (n - 1) as nat) + if bit_set(x, (n - 1) as nat) {
+            1nat
+        } else {
+            0nat
+        }
+    }
+}
+
+/// vstd's count of ones takes off the lowest bit and counts the rest.
+proof fn lemma_count_ones_step(y: u64)
+    ensures
+        vstd::std_specs::bits::nat_count_ones(y as nat) == (if y & 1u64 == 1u64 { 1nat } else { 0nat }) + vstd::std_specs::bits::nat_count_ones(
+            (y >> 1u64) as nat,
+        ),
+{
+    assert(y & 1u64 == y % 2) by (bit_vector);
+    assert(y >> 1u64 == y / 2) by (bit_vector);
+    reveal_with_fuel(vstd::std_specs::bits::nat_count_ones, 2);
+}
+
+/// The ones of `x` are its set bits below `k` plus the ones of `x >> k`.
+proof fn lemma_count_ones_shift(x: u64, k: nat)
+    requires
+        k <= 63,
+    ensures
+        vstd::std_specs::bits::nat_count_ones(x as nat) == set_bits_below(x, k) + vstd::std_specs::bits::nat_count_ones((x >> (k as u64)) as nat),
+    decreases k,
+{
+    if k == 0 {
+        assert(x >> 0u64 == x) by (bit_vector);
+    } else {
+        let j = (k - 1) as nat;
+        let ju = j as u64;
+        lemma_count_ones_shift(x, j);
+        lemma_count_ones_step(x >> ju);
+        assert((x >> ju) >> 1u64 == x >> add(ju, 1u64)) by (bit_vector)
+            requires
+                ju < 63u64,
+        ;
+    }
+}
+
+/// vstd's count of ones of a u64 is its number of set bits among all 64 bits.
+proof fn lemma_count_ones_is_set_bits(x: u64)
+    ensures
+        vstd::std_specs::bits::nat_count_ones(x as nat) == set_bits_below(x, 64),
+{
+    lemma_count_ones_shift(x, 63);
+    assert(x >> 63u64 == (x >> 63u64) & 1u64) by (bit_vector);
+    assert(x >> 63u64 <= 1u64) by (bit_vector);
+    reveal_with_fuel(vstd::std_specs::bits::nat_count_ones, 2);
+    assert(set_bits_below(x, 64) == set_bits_below(x, 63) + if bit_set(x, 63) {
+        1nat
+    } else {
+        0nat
+    });
+}
+
+/// The bits where `a` and `b` differ are the set bits of `a ^ b`.
+proof fn lemma_differing_bits_is_xor(a: u64, b: u64, n: nat)
+    requires
+        n <= 64,
+    ensures
+        differing_bits(a, b, n) == set_bits_below(a ^ b, n),
+        set_bits_below(a ^ b, n) <= n,
+    decreases n,
+{
+    if n > 0 {
+        lemma_differing_bits_is_xor(a, b, (n - 1) as nat);
+        let i = ((n - 1) as nat) as u64;
+        assert((((a >> i) & 1u64) == 1u64) != (((b >> i) & 1u64) == 1u64) <==> (((a ^ b) >> i) & 1u64)
+            == 1u64) by (bit_vector);
+    }
+}
+
+/// No more hashes have bit i set than there are hashes.
+proof fn lemma_ones_at_bound(hashes: Seq<u64>, i: nat)
+    ensures
+        ones_at(hashes, i) <= hashes.len(),
+    decreases hashes.len(),
+{
+    if hashes.len() > 0 {
+        lemma_ones_at_bound(hashes.drop_last(), i);
+    }
+}
+
+/// No hashes give a SimHash of 0.
+proof fn lemma_simhash_value_empty(hashes: Seq<u64>, n: nat)
+    requires
+        hashes.len() == 0,
+    ensures
+        simhash_value(hashes, n) == 0,
+    decreases n,
+{
+    if n > 0 {
+        lemma_simhash_value_empty(hashes, (n - 1) as nat);
+        assert(ones_at(hashes, (n - 1) as nat) == 0);
+    }
+}
+
+/// two_pow(i) is the u64 value 1 << i for each bit place i.
+proof fn lemma_two_pow_is_shl(i: u64)
+    requires
+        i < 64,
+    ensures
+        two_pow(i as nat) == (1u64 << i) as nat,
+    decreases i,
+{
+    if i == 0 {
+        assert(1u64 << 0u64 == 1u64) by (bit_vector);
+    } else {
+        let j = (i - 1) as u64;
+        lemma_two_pow_is_shl(j);
+        assert(1u64 << j <= 0x4000_0000_0000_0000u64 && 1u64 << i == add(1u64 << j, 1u64 << j))
+            by (bit_vector)
+            requires
+                0u64 < i < 64u64,
+                j == sub(i, 1u64),
+        ;
+    }
+}
+
 impl Deduplicator {
     /// Computes the 64-bit SimHash of a text: bit i is 1 when more than half of the
     /// text's words have bit i set in their hash. The words and their hashes come from
     /// the trusted `split_words` and `hash_word`.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     fn compute_simhash(text: &str) -> (r: u64)
         requires
             // The text has at most i32::MAX characters, so no bit counter can overflow.
@@ -137,16 +264,33 @@ impl Deduplicator {
     {
         let words = Self::split_words(text);
         let mut hashes: Vec<u64> = Vec::with_capacity(words.len());
-        for word in words {
-            hashes.push(Self::hash_word(word));
+        let mut k: usize = 0;
+        while k < words.len()
+            invariant
+                k <= words@.len(),
+                hashes@.len() == k,
+                words@.map_values(|w: &str| w@) == words_of(text@),
+                forall|j: int| 0 <= j < k ==> #[trigger] hashes@[j] == word_hash(words@[j]@),
+            decreases words@.len() - k,
+        {
+            hashes.push(Self::hash_word(words[k]));
+            k += 1;
+        }
+        proof {
+            assert(words@.map_values(|w: &str| w@).len() == words@.len());
+            assert forall|j: int| 0 <= j < hashes@.len() implies #[trigger] hashes@[j] == word_hashes(text@)[j] by {
+                assert(words@.map_values(|w: &str| w@)[j] == words@[j]@);
+            }
+            assert(hashes@ =~= word_hashes(text@));
+            if text@.len() == 0 {
+                lemma_simhash_value_empty(hashes@, 64);
+            }
         }
         Self::simhash_from_hashes(&hashes)
     }
 
     /// Builds a SimHash from word hashes: bit i is 1 when more than half of the hashes
     /// have bit i set. A tie, and an empty list, give 0 for that bit.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     fn simhash_from_hashes(hashes: &[u64]) -> (r: u64)
         requires
             // There are at most i32::MAX hashes, so no bit counter can overflow.
@@ -155,26 +299,103 @@ impl Deduplicator {
             // Bit i of the simhash is 1 exactly when more than half of the hashes have bit i set.
             r == simhash_value(hashes@, 64),
     {
+        // Counter i holds (hashes with bit i set) - (hashes with bit i clear).
         let mut hash_vector = [0i32; 64];
 
-        for &word_hash in hashes {
-            // Update hash vector
-            for (i, hv) in hash_vector.iter_mut().enumerate() {
-                let bit = ((word_hash >> i) & 1) as i32;
-                if bit == 1 {
-                    *hv += 1;
-                } else {
-                    *hv -= 1;
+        let mut k: usize = 0;
+        while k < hashes.len()
+            invariant
+                k <= hashes@.len(),
+                hashes@.len() <= i32::MAX,
+                forall|j: int|
+                    0 <= j < 64 ==> hash_vector@[j] as int == 2 * ones_at(hashes@.take(k as int), j as nat)
+                        - k,
+            decreases hashes@.len() - k,
+        {
+            let word_hash = hashes[k];
+            proof {
+                assert(hashes@.take(k + 1).drop_last() =~= hashes@.take(k as int));
+                assert forall|j: nat| ones_at(hashes@.take(k as int), j) <= k by {
+                    lemma_ones_at_bound(hashes@.take(k as int), j);
                 }
             }
-        }
-
-        // Build final hash from vector
-        let mut simhash: u64 = 0;
-        for (i, &val) in hash_vector.iter().enumerate() {
-            if val > 0 {
-                simhash |= 1 << i;
+            let mut i: usize = 0;
+            while i < 64
+                invariant
+                    i <= 64,
+                    k < hashes@.len(),
+                    hashes@.len() <= i32::MAX,
+                    word_hash == hashes@[k as int],
+                    hashes@.take(k + 1).drop_last() =~= hashes@.take(k as int),
+                    forall|j: nat| ones_at(hashes@.take(k as int), j) <= k,
+                    forall|j: int|
+                        i <= j < 64 ==> hash_vector@[j] as int == 2 * ones_at(
+                            hashes@.take(k as int),
+                            j as nat,
+                        ) - k,
+                    forall|j: int|
+                        0 <= j < i ==> hash_vector@[j] as int == 2 * ones_at(
+                            hashes@.take(k + 1),
+                            j as nat,
+                        ) - (k + 1),
+                decreases 64 - i,
+            {
+                let shift = i as u64;
+                assert((word_hash >> shift) & 1u64 <= 1u64) by (bit_vector);
+                let bit = ((word_hash >> shift) & 1) as i32;
+                if bit == 1 {
+                    hash_vector[i] += 1;
+                } else {
+                    hash_vector[i] -= 1;
+                }
+                i += 1;
             }
+            k += 1;
+        }
+        assert(hashes@.take(hashes@.len() as int) =~= hashes@);
+
+        // Bit i is 1 when its counter is positive, that is, when most hashes have bit i set.
+        let mut simhash: u64 = 0;
+        let mut i: usize = 0;
+        while i < 64
+            invariant
+                i <= 64,
+                forall|j: int|
+                    0 <= j < 64 ==> hash_vector@[j] as int == 2 * ones_at(hashes@, j as nat)
+                        - hashes@.len(),
+                simhash as nat == simhash_value(hashes@, i as nat),
+                (simhash as nat) < two_pow(i as nat),
+            decreases 64 - i,
+        {
+            let shift = i as u64;
+            proof {
+                lemma_two_pow_is_shl(shift);
+            }
+            if hash_vector[i] > 0 {
+                assert(1u64 << shift <= 0x8000_0000_0000_0000u64) by (bit_vector)
+                    requires
+                        shift < 64u64,
+                ;
+                assert(simhash | (1u64 << shift) == add(simhash, 1u64 << shift)) by (bit_vector)
+                    requires
+                        shift < 64u64,
+                        simhash < (1u64 << shift),
+                ;
+                let ghost old = simhash;
+                simhash |= 1u64 << shift;
+                assert(old as nat + (1u64 << shift) as nat <= u64::MAX);
+                assert(simhash as nat == old as nat + two_pow(i as nat));
+            }
+            assert(hash_vector@[i as int] > 0 <==> majority_bit(hashes@, i as nat));
+            assert(simhash_value(hashes@, (i + 1) as nat) == simhash_value(hashes@, i as nat) + if majority_bit(
+                hashes@,
+                i as nat,
+            ) {
+                two_pow(i as nat)
+            } else {
+                0nat
+            });
+            i += 1;
         }
 
         simhash
@@ -205,13 +426,15 @@ impl Deduplicator {
     }
 
     /// Counts the bit places where two 64-bit hashes differ.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     fn hamming_distance(a: u64, b: u64) -> (r: u32)
         ensures
             // The distance is the number of the 64 bit places where the two hashes differ.
             r == differing_bits(a, b, 64),
     {
+        proof {
+            lemma_count_ones_is_set_bits(a ^ b);
+            lemma_differing_bits_is_xor(a, b, 64);
+        }
         (a ^ b).count_ones()
     }
 }
@@ -377,13 +600,23 @@ mod tests {
     #[test]
     fn test_split_words_counts() {
         // Words come in order, and never more words than characters, also with Unicode whitespace.
-        let cases = ["", "   ", "a", "error at  db\tpool", "x\u{00A0}y\u{3000}z", "é ü"];
+        let cases = [
+            "",
+            "   ",
+            "a",
+            "error at  db\tpool",
+            "x\u{00A0}y\u{3000}z",
+            "é ü",
+        ];
         for text in cases {
             let words = Deduplicator::split_words(text);
             assert_eq!(words, text.split_whitespace().collect::<Vec<_>>());
             assert!(words.len() <= text.chars().count(), "{:?}", text);
         }
-        assert_eq!(Deduplicator::split_words("error at  db\tpool"), vec!["error", "at", "db", "pool"]);
+        assert_eq!(
+            Deduplicator::split_words("error at  db\tpool"),
+            vec!["error", "at", "db", "pool"]
+        );
     }
 
     #[test]

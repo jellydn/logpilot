@@ -3,13 +3,13 @@
 //! Tests LogPilot's MCP server against the Model Context Protocol specification
 
 // Verus needs vstd in every crate root it compiles; this test binary uses nothing from it.
-#[allow(unused_imports)]
-use vstd::prelude::*;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::Duration;
+#[allow(unused_imports)]
+use vstd::prelude::*;
 
 /// Test: MCP server responds to initialize request
 #[test]

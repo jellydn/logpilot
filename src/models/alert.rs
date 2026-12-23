@@ -73,8 +73,6 @@ pub open spec fn same_identity(a: Alert, b: Alert) -> bool {
 impl Alert {
     /// Marks an Active alert as seen and records a time from the trusted clock. An alert in
     /// another status does not change.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     pub fn acknowledge(&mut self)
         ensures
             // Acknowledging an Active alert makes it Acknowledged and records a time.
@@ -84,15 +82,14 @@ impl Alert {
             // Acknowledging never changes the alert's id, type, links, values, time of trigger, message or level.
             same_identity(*old(self), *final(self)),
     {
-        if self.status == AlertStatus::Active {
+        // Verus cannot read the derived == on AlertStatus; matches! gives the same answer.
+        if matches!(self.status, AlertStatus::Active) {
             self.status = AlertStatus::Acknowledged;
             self.acknowledged_at = Some(Utc::now());
         }
     }
 
     /// Marks the alert as done, from every status, and keeps its acknowledgement time.
-    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-    #[verifier::external_body]
     pub fn resolve(&mut self)
         ensures
             // Resolving an alert makes it Resolved, from every status.
@@ -232,10 +229,7 @@ mod spots {
         ensures
             r == (t is ErrorRate),
     {
-        match t {
-            AlertType::ErrorRate => true,
-            _ => false,
-        }
+        matches!(t, AlertType::ErrorRate)
     }
 
     /// pdd_spot: an Active alert becomes Acknowledged with a time.

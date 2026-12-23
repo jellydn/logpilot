@@ -1,5 +1,7 @@
 //! Pattern tracking and detection (recurring errors, restart loops, new exceptions)
 
+#[cfg(verus_only)]
+use crate::models::severity::severe;
 use crate::models::{LogEntry, Pattern, Severity};
 use dashmap::DashMap;
 use std::collections::HashSet;
@@ -7,8 +9,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
 use tokio::time::Instant;
-#[cfg(verus_only)]
-use crate::models::severity::severe;
 use vstd::prelude::*;
 
 /// Tracks patterns with sliding window frequency counting
@@ -163,8 +163,6 @@ verus! {
 /// Incident rule: a recurring pattern, or the first sighting of an Error or Fatal line.
 /// Takes only scalars so a verifier can check it on the shipped code.
 /// The result is one decision: open an incident or not.
-// TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
-#[verifier::external_body]
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
     ensures
         // A recurring pattern always opens an incident, at every severity.
