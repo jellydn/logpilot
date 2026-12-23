@@ -18,9 +18,20 @@
 
 ## Proof strategy
 
-This is proposed. No proof ran.
+This was the plan before the proof. The results below say what the proof needed.
 
 - `split_words` and `hash_word` are `external_body` with the small contracts the plan shows, each with a `// TRUSTED:` comment.
 - Replace the `iter_mut().enumerate()` loops with index loops if Verus refuses them. This is not probed yet.
 - The loop invariant for the counters is `hv[i] == 2 * ones_at(prefix, i) - prefix.len()` for each i below 64. The final loop builds `simhash_value(hashes@, i)`.
 - The proof needs `bit_vector` facts about `(h >> i) & 1` and `1 << i`.
+
+## Proof results
+
+- `simhash_from_hashes` and `compute_simhash` use index loops in place of the iterator loops. The results are the same, and the 148 library tests pass.
+- The counter invariant is `hv[j] == 2 * ones_at(hashes.take(k), j) - k`. The final loop keeps `simhash == simhash_value(hashes, i)` and `simhash < two_pow(i)`, with `lemma_two_pow_is_shl` linking `two_pow(i)` to `1u64 << i`.
+- The empty-text clause follows from `words_of(text).len() <= text.len()` and `lemma_simhash_value_empty`.
+- Hand mutants on the counter sign, the `> 0` test and the hashed words fail verification. A mutant that uses `Vec::new()` in place of `Vec::with_capacity` survives, because the contract says nothing about memory.
+- The `i32::MAX` question is still open. `find_duplicate` and `add_signature` do not check the length, and `normalize_content` can make a text longer (`:1` becomes `: [LINE]`). An adversary showed that 512 MiB of `:1` grows to 2^31 characters, one more than the precondition allows.
+- Outside this unit, `add_signature` adds to `insertion_queue` on every call, so repeated lines grow it without limit. That is issue #86.
+- Attack round 1 at `9dc7aca`: two adversaries (GPT-6.3 Astra and DeepSeek V4.1) each ran the checker themselves (exit 0, 40 and 71 verified, 0 errors) and found no input where the code and the contract disagree.
+- `pdd-kit tool verus mutate --kind code` on the five source files ran 60 mutants chosen from 495 sites: 20 killed, 35 survived, 5 unviable. The 5 mutants in a verified body (all in `simhash_from_hashes`) were killed. Every survivor is in code Verus does not check: 17 in `#[test]` functions and SPOT inputs, 11 in refuted tests, which compile only under their own `pdd_refute` cfg, and 7 in plain Rust outside `verus!`. `spec-quality --phase prove` reads this as FAIL (36%), because the tool mutates whole files, tests included. The adversaries' 26 hand mutants cover the verified bodies.

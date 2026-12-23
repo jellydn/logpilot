@@ -31,10 +31,11 @@ The alert is read field by field. Resolve reads no clock and records no time.
 - Still open: should an alert record when it was resolved? Today it does not. Until someone answers, the plan keeps the code as it is.
 - Still open: may an Active alert become Resolved without an acknowledgement? Today it may, and its acknowledgement time stays empty. Until someone answers, the plan assumes yes.
 - **May the plan write these contracts into the source files?** The first request said "plan only". **Answer:** Yes, on the branch, with the two reviews. [chat, 23 Dec 03:07 UTC](pdd-chat:pkd814b683?at=2026-12-23T03%3A07%3A59.749Z)
+- **Permission to prove:** The engineer asked to prove these plans under the recorded assumptions. The open questions stay open, and any result that depends on them is conditional. [chat, 23 Dec 07:27 UTC](pdd-chat:pk88e4228d?at=2026-12-23T07%3A27%3A03.658Z)
 
 # Entrypoints
 
-## 1. `Alert::resolve()` → [`resolve`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L93-L103)
+## 1. `Alert::resolve()` → [`resolve`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L92-L100)
 
 - **Description:** Makes the alert Resolved from every status and keeps its acknowledgement time.
 
@@ -43,7 +44,7 @@ The alert is read field by field. Resolve reads no clock and records no time.
 <details>
 <summary>Formal spec</summary>
 
-[`src/models/alert.rs:93-103`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L93-L103)
+[`src/models/alert.rs:92-100`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L92-L100)
 
 ```rust
 pub fn resolve(&mut self)
@@ -74,7 +75,7 @@ stateDiagram-v2
 
 **Formal spec**
 
-[`src/models/alert.rs:93-103`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L93-L103)
+[`src/models/alert.rs:92-100`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L92-L100)
 
 ```rust
 pub fn resolve(&mut self)
@@ -143,7 +144,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/models/alert.rs:93-103`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L93-L103)
+[`src/models/alert.rs:92-100`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L92-L100)
 
 ```rust
 pub fn resolve(&mut self)
@@ -224,7 +225,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/models/alert.rs:93-103`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L93-L103)
+[`src/models/alert.rs:92-100`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L92-L100)
 
 ```rust
 pub fn resolve(&mut self)
@@ -235,7 +236,7 @@ pub fn resolve(&mut self)
         same_identity(*old(self), *final(self)),
 ```
 
-[`src/models/alert.rs:65-71`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/models/alert.rs#L65-L71)
+[`src/models/alert.rs:65-71`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L65-L71)
 
 ```rust
 /// The alert's id, type, links, values, time of trigger, message and level are the same in a and b.

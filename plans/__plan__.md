@@ -13,4 +13,4 @@ LogPilot's verification plan: the ring buffer, SimHash deduplication, the incide
 
 ## Status
 
-Every plan is ready to prove. The contracts and tests are in the source, and Verus checks them. Two independent reviewers approved them in the same round. Every body is still a planning stub, so nothing is proven. Ready to prove is not permission to prove.
+Verus proves all six units in the real code at `9dc7aca`, under the two open questions' assumptions. Two adversaries on other model families could not break the proofs in the same round. No CI job runs the proof yet.

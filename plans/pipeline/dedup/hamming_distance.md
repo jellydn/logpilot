@@ -30,10 +30,11 @@ The function has no preconditions and no effects. It uses `u64::count_ones`, whi
 - **The spec counts differing bits place by place.** It does not restate `count_ones(a ^ b)`, so the proof must connect the two. This is an assumed decision.
 - **`Deduplicator` is an opaque type to Verus.** Its fields hold maps, a queue and a clock, and no proof reads them. This is an assumed decision.
 - **May the plan write these contracts into the source files?** The first request said "plan only". **Answer:** Yes, on the branch, with the two reviews. [chat, 23 Dec 03:07 UTC](pdd-chat:pkd814b683?at=2026-12-23T03%3A07%3A59.749Z)
+- **Permission to prove:** The engineer asked to prove these plans under the recorded assumptions. The open questions stay open, and any result that depends on them is conditional. [chat, 23 Dec 07:27 UTC](pdd-chat:pk88e4228d?at=2026-12-23T07%3A27%3A03.658Z)
 
 # Entrypoints
 
-## 1. `Deduplicator::hamming_distance(a, b)` → [`hamming_distance`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L207-L213)
+## 1. `Deduplicator::hamming_distance(a, b)` → [`hamming_distance`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L428-L432)
 
 - **Description:** Returns the number of the 64 bit places where the two hashes differ.
 
@@ -42,7 +43,7 @@ The function has no preconditions and no effects. It uses `u64::count_ones`, whi
 <details>
 <summary>Formal spec</summary>
 
-[`src/pipeline/dedup.rs:207-213`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L207-L213)
+[`src/pipeline/dedup.rs:428-432`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L428-L432)
 
 ```rust
 fn hamming_distance(a: u64, b: u64) -> (r: u32)
@@ -69,7 +70,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/pipeline/dedup.rs:207-213`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L207-L213)
+[`src/pipeline/dedup.rs:428-432`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L428-L432)
 
 ```rust
 fn hamming_distance(a: u64, b: u64) -> (r: u32)
@@ -78,7 +79,7 @@ fn hamming_distance(a: u64, b: u64) -> (r: u32)
         r == differing_bits(a, b, 64),
 ```
 
-[`src/pipeline/dedup.rs:49-67`](https://github.com/jellydn/logpilot/blob/c143496376275843018d755623e733344dc83368/src/pipeline/dedup.rs#L49-L67)
+[`src/pipeline/dedup.rs:49-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L49-L67)
 
 ```rust
 pub open spec fn bit_set(x: u64, i: nat) -> bool { (x >> (i as u64)) & 1u64 == 1u64 }
