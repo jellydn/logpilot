@@ -1,3 +1,6 @@
+#[cfg(verus_only)]
+mod verus_specs;
+
 pub mod analyzer;
 pub mod buffer;
 pub mod capture;

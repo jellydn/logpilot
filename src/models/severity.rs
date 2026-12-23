@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use vstd::prelude::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
@@ -15,13 +16,30 @@ pub enum Severity {
     Unknown,
 }
 
+verus! {
+
+/// A level is severe when it is `Error` or `Fatal`, and no other level is.
+pub open spec fn severe(s: Severity) -> bool {
+    s is Error || s is Fatal
+}
+
 impl Severity {
     /// True for levels that mean something failed. `Unknown` is not severe,
     /// even though the derived `Ord` puts it above `Fatal`.
-    pub fn is_severe(self) -> bool {
+    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
+    #[verifier::external_body]
+    pub fn is_severe(self) -> (r: bool)
+        ensures
+            // A level is severe exactly when it is Error or Fatal.
+            r == severe(self),
+    {
         matches!(self, Severity::Error | Severity::Fatal)
     }
+}
 
+} // verus!
+
+impl Severity {
     /// The worse of two levels, where `Unknown` ranks below every known level,
     /// so a line without a level never downgrades or replaces a real one.
     pub fn escalate(self, other: Severity) -> Severity {
@@ -60,6 +78,7 @@ impl std::str::FromStr for Severity {
     }
 }
 
+// TRUSTED: Display only writes a fixed upper-case name for each level; no proof reads the text, and the severity tests check the names.
 impl fmt::Display for Severity {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

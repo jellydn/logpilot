@@ -4,6 +4,7 @@ use crate::models::LogEntry;
 use once_cell::sync::Lazy;
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
+use vstd::prelude::*;
 
 // Static compiled regex patterns for performance
 static TIMESTAMP_RE: Lazy<regex::Regex> = Lazy::new(|| {
@@ -42,6 +43,180 @@ pub struct Deduplicator {
     /// Counter for periodic eviction sweeps
     insertion_count: usize,
 }
+
+verus! {
+
+/// True when bit `i` of `x` is 1, counting from the least significant bit.
+pub open spec fn bit_set(x: u64, i: nat) -> bool {
+    (x >> (i as u64)) & 1u64 == 1u64
+}
+
+/// The number of bit places below `n` where `a` and `b` differ.
+pub open spec fn differing_bits(a: u64, b: u64, n: nat) -> nat
+    decreases n,
+{
+    if n == 0 {
+        0
+    } else {
+        differing_bits(a, b, (n - 1) as nat) + if bit_set(a, (n - 1) as nat) != bit_set(b, (n - 1) as nat) {
+            1nat
+        } else {
+            0nat
+        }
+    }
+}
+
+/// The number of hashes in `hashes` that have bit `i` set.
+pub open spec fn ones_at(hashes: Seq<u64>, i: nat) -> nat
+    decreases hashes.len(),
+{
+    if hashes.len() == 0 {
+        0
+    } else {
+        ones_at(hashes.drop_last(), i) + if bit_set(hashes.last(), i) {
+            1nat
+        } else {
+            0nat
+        }
+    }
+}
+
+/// True when more than half of `hashes` have bit `i` set. A tie is false.
+pub open spec fn majority_bit(hashes: Seq<u64>, i: nat) -> bool {
+    2 * ones_at(hashes, i) > hashes.len()
+}
+
+/// 2 to the power n.
+pub open spec fn two_pow(n: nat) -> nat
+    decreases n,
+{
+    if n == 0 { 1 } else { 2 * two_pow((n - 1) as nat) }
+}
+
+/// The number whose bits below `n` are the majority bits of `hashes`, and whose other bits are 0.
+pub open spec fn simhash_value(hashes: Seq<u64>, n: nat) -> nat
+    decreases n,
+{
+    if n == 0 {
+        0
+    } else {
+        simhash_value(hashes, (n - 1) as nat) + if majority_bit(hashes, (n - 1) as nat) {
+            two_pow((n - 1) as nat)
+        } else {
+            0nat
+        }
+    }
+}
+
+/// The words `str::split_whitespace` finds in a text, in order. Verus cannot see its Unicode whitespace rules.
+pub uninterp spec fn words_of(text: Seq<char>) -> Seq<Seq<char>>;
+
+/// The 64-bit hash that `DefaultHasher` gives one word.
+pub uninterp spec fn word_hash(word: Seq<char>) -> u64;
+
+/// The hash of each word of a text, in the order of the words.
+pub open spec fn word_hashes(text: Seq<char>) -> Seq<u64> {
+    words_of(text).map_values(|w: Seq<char>| word_hash(w))
+}
+
+impl Deduplicator {
+    /// Computes the 64-bit SimHash of a text: bit i is 1 when more than half of the
+    /// text's words have bit i set in their hash. The words and their hashes come from
+    /// the trusted `split_words` and `hash_word`.
+    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
+    #[verifier::external_body]
+    fn compute_simhash(text: &str) -> (r: u64)
+        requires
+            // The text has at most i32::MAX characters, so no bit counter can overflow.
+            text@.len() <= i32::MAX,
+        ensures
+            // Bit i of the simhash is 1 exactly when more than half of the text's word hashes have bit i set.
+            r == simhash_value(word_hashes(text@), 64),
+            // An empty text has SimHash 0.
+            text@.len() == 0 ==> r == 0,
+    {
+        let words = Self::split_words(text);
+        let mut hashes: Vec<u64> = Vec::with_capacity(words.len());
+        for word in words {
+            hashes.push(Self::hash_word(word));
+        }
+        Self::simhash_from_hashes(&hashes)
+    }
+
+    /// Builds a SimHash from word hashes: bit i is 1 when more than half of the hashes
+    /// have bit i set. A tie, and an empty list, give 0 for that bit.
+    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
+    #[verifier::external_body]
+    fn simhash_from_hashes(hashes: &[u64]) -> (r: u64)
+        requires
+            // There are at most i32::MAX hashes, so no bit counter can overflow.
+            hashes@.len() <= i32::MAX,
+        ensures
+            // Bit i of the simhash is 1 exactly when more than half of the hashes have bit i set.
+            r == simhash_value(hashes@, 64),
+    {
+        let mut hash_vector = [0i32; 64];
+
+        for &word_hash in hashes {
+            // Update hash vector
+            for (i, hv) in hash_vector.iter_mut().enumerate() {
+                let bit = ((word_hash >> i) & 1) as i32;
+                if bit == 1 {
+                    *hv += 1;
+                } else {
+                    *hv -= 1;
+                }
+            }
+        }
+
+        // Build final hash from vector
+        let mut simhash: u64 = 0;
+        for (i, &val) in hash_vector.iter().enumerate() {
+            if val > 0 {
+                simhash |= 1 << i;
+            }
+        }
+
+        simhash
+    }
+
+    // TRUSTED: str::split_whitespace and collect are standard library code with no Verus spec; the proofs assume only that the words are words_of(text) and that there are no more words than characters, and test_split_words_counts checks both on real text.
+    #[verifier::external_body]
+    fn split_words(text: &str) -> (r: Vec<&str>)
+        ensures
+            r@.map_values(|w: &str| w@) == words_of(text@),
+            words_of(text@).len() <= text@.len(),
+    {
+        text.split_whitespace().collect()
+    }
+
+    // TRUSTED: DefaultHasher is the standard library's SipHash with fixed keys; the proofs assume only that the hash is a function of the word, and test_identical_strings_same_hash checks that one text always gives one hash.
+    #[verifier::external_body]
+    fn hash_word(word: &str) -> (r: u64)
+        ensures
+            r == word_hash(word@),
+    {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+
+        let mut hasher = DefaultHasher::new();
+        word.hash(&mut hasher);
+        hasher.finish()
+    }
+
+    /// Counts the bit places where two 64-bit hashes differ.
+    // TRUSTED: planning stub; the body is kept and the prover removes this attribute and proves it.
+    #[verifier::external_body]
+    fn hamming_distance(a: u64, b: u64) -> (r: u32)
+        ensures
+            // The distance is the number of the 64 bit places where the two hashes differ.
+            r == differing_bits(a, b, 64),
+    {
+        (a ^ b).count_ones()
+    }
+}
+
+} // verus!
 
 impl Deduplicator {
     pub fn new() -> Self {
@@ -94,54 +269,6 @@ impl Deduplicator {
         // Also clean the FIFO queue (best-effort — full compaction deferred)
         self.insertion_queue
             .retain(|k| self.signatures.contains_key(k));
-    }
-
-    /// Compute SimHash for a string
-    fn compute_simhash(text: &str) -> u64 {
-        let mut hash_vector = [0i32; 64];
-
-        // Simple word-based hashing
-        let words: Vec<&str> = text.split_whitespace().collect();
-
-        for word in words {
-            // Compute hash for word
-            let word_hash = Self::hash_word(word);
-
-            // Update hash vector
-            for (i, hv) in hash_vector.iter_mut().enumerate() {
-                let bit = ((word_hash >> i) & 1) as i32;
-                if bit == 1 {
-                    *hv += 1;
-                } else {
-                    *hv -= 1;
-                }
-            }
-        }
-
-        // Build final hash from vector
-        let mut simhash: u64 = 0;
-        for (i, &val) in hash_vector.iter().enumerate() {
-            if val > 0 {
-                simhash |= 1 << i;
-            }
-        }
-
-        simhash
-    }
-
-    /// Simple hash function for words
-    fn hash_word(word: &str) -> u64 {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
-
-        let mut hasher = DefaultHasher::new();
-        word.hash(&mut hasher);
-        hasher.finish()
-    }
-
-    /// Compute Hamming distance between two hashes
-    fn hamming_distance(a: u64, b: u64) -> u32 {
-        (a ^ b).count_ones()
     }
 
     /// Normalize content for deduplication (remove variable parts like timestamps, line numbers)
@@ -206,6 +333,7 @@ impl Deduplicator {
     }
 }
 
+// TRUSTED: Default only calls Deduplicator::new, plain Rust outside verus!; no proof reads a Deduplicator's fields.
 impl Default for Deduplicator {
     fn default() -> Self {
         Self::new()
@@ -245,6 +373,18 @@ impl Deduplicator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_split_words_counts() {
+        // Words come in order, and never more words than characters, also with Unicode whitespace.
+        let cases = ["", "   ", "a", "error at  db\tpool", "x\u{00A0}y\u{3000}z", "é ü"];
+        for text in cases {
+            let words = Deduplicator::split_words(text);
+            assert_eq!(words, text.split_whitespace().collect::<Vec<_>>());
+            assert!(words.len() <= text.chars().count(), "{:?}", text);
+        }
+        assert_eq!(Deduplicator::split_words("error at  db\tpool"), vec!["error", "at", "db", "pool"]);
+    }
 
     #[test]
     fn test_simhash_similarity() {
@@ -504,4 +644,144 @@ mod tests {
         let h2 = Deduplicator::compute_simhash(word);
         assert_eq!(h1, h2);
     }
+}
+
+#[cfg(test)]
+mod spots {
+    use super::*;
+    use vstd::pervasive::runtime_assert;
+    use vstd::prelude::*;
+
+    verus! {
+
+    /// pdd_spot: two equal hashes have distance 0.
+    #[test]
+    fn spot_equal_hashes_zero() {
+        let r = Deduplicator::hamming_distance(0, 0);
+        assert(differing_bits(0, 0, 64) == 0) by (compute);
+        runtime_assert(r == 0);
+    }
+
+    /// pdd_spot: 1011 and 0001 have distance 2.
+    #[test]
+    fn spot_two_bits_differ() {
+        let r = Deduplicator::hamming_distance(0b1011, 0b0001);
+        assert(differing_bits(0b1011, 0b0001, 64) == 2) by (compute);
+        runtime_assert(r == 2);
+    }
+
+    /// pdd_spot: 0 and u64::MAX have distance 64.
+    #[test]
+    fn spot_all_bits_differ() {
+        let r = Deduplicator::hamming_distance(0, u64::MAX);
+        assert(differing_bits(0, 0xffff_ffff_ffff_ffff, 64) == 64) by (compute);
+        runtime_assert(r == 64);
+    }
+
+    /// pdd_spot: only the top bit differs.
+    #[test]
+    fn spot_top_bit_counts() {
+        let r = Deduplicator::hamming_distance(0x8000_0000_0000_0000u64, 0);
+        assert(differing_bits(0x8000_0000_0000_0000, 0, 64) == 1) by (compute);
+        runtime_assert(r == 1);
+    }
+
+    /// pdd_refute: 1011 and 0001 cannot have distance 3.
+    #[cfg(pdd_refute = "two_bits_is_three")]
+    #[test]
+    fn refute_two_bits_is_three() {
+        let r = Deduplicator::hamming_distance(0b1011, 0b0001);
+        assert(differing_bits(0b1011, 0b0001, 64) == 2) by (compute);
+        runtime_assert(r == 3);
+    }
+
+    /// pdd_refute: two equal hashes cannot have distance 1.
+    #[cfg(pdd_refute = "equal_is_one")]
+    #[test]
+    fn refute_equal_is_one() {
+        let r = Deduplicator::hamming_distance(5, 5);
+        assert(differing_bits(5, 5, 64) == 0) by (compute);
+        runtime_assert(r == 1);
+    }
+
+    /// pdd_spot: no hashes give SimHash 0.
+    #[test]
+    fn spot_no_hashes_is_zero() {
+        let h: [u64; 0] = [];
+        assert(h@ =~= Seq::<u64>::empty());
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(Seq::<u64>::empty(), 64) == 0) by (compute);
+        runtime_assert(r == 0);
+    }
+
+    /// pdd_spot: hashes 101, 100 and 001 give 101.
+    #[test]
+    fn spot_majority_of_three() {
+        let h = [0b101u64, 0b100u64, 0b001u64];
+        assert(h@ =~= seq![0b101u64, 0b100u64, 0b001u64]);
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(seq![0b101u64, 0b100u64, 0b001u64], 64) == 0b101) by (compute);
+        runtime_assert(r == 0b101);
+    }
+
+    /// pdd_spot: hashes 1 and 0 tie and give 0.
+    #[test]
+    fn spot_tie_gives_zero() {
+        let h = [1u64, 0u64];
+        assert(h@ =~= seq![1u64, 0u64]);
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(seq![1u64, 0u64], 64) == 0) by (compute);
+        runtime_assert(r == 0);
+    }
+
+    /// pdd_spot: one hash u64::MAX gives u64::MAX.
+    #[test]
+    fn spot_one_hash_is_itself() {
+        let h = [u64::MAX];
+        assert(h@ =~= seq![0xffff_ffff_ffff_ffffu64]);
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(seq![0xffff_ffff_ffff_ffffu64], 64) == 0xffff_ffff_ffff_ffff) by (compute);
+        runtime_assert(r == u64::MAX);
+    }
+
+    /// pdd_refute: a tie cannot set the bit.
+    #[cfg(pdd_refute = "tie_sets_bit")]
+    #[test]
+    fn refute_tie_sets_bit() {
+        let h = [1u64, 0u64];
+        assert(h@ =~= seq![1u64, 0u64]);
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(seq![1u64, 0u64], 64) == 0) by (compute);
+        runtime_assert(r == 1);
+    }
+
+    /// pdd_refute: a majority bit cannot be dropped.
+    #[cfg(pdd_refute = "majority_drops_bit")]
+    #[test]
+    fn refute_majority_drops_bit() {
+        let h = [0b101u64, 0b100u64, 0b001u64];
+        assert(h@ =~= seq![0b101u64, 0b100u64, 0b001u64]);
+        let r = Deduplicator::simhash_from_hashes(&h);
+        assert(simhash_value(seq![0b101u64, 0b100u64, 0b001u64], 64) == 0b101) by (compute);
+        runtime_assert(r == 0b100);
+    }
+
+    /// pdd_spot: an empty text has SimHash 0.
+    #[test]
+    fn spot_empty_text_is_zero() {
+        proof { reveal_strlit(""); }
+        let r = Deduplicator::compute_simhash("");
+        runtime_assert(r == 0);
+    }
+
+    /// pdd_refute: an empty text cannot have SimHash 1.
+    #[cfg(pdd_refute = "empty_text_nonzero")]
+    #[test]
+    fn refute_empty_text_nonzero() {
+        proof { reveal_strlit(""); }
+        let r = Deduplicator::compute_simhash("");
+        runtime_assert(r == 1);
+    }
+
+    } // verus!
 }

@@ -16,6 +16,7 @@ name = "logpilot"
 path = "src/main.rs"
 
 [dependencies]
+vstd = "=0.0.0-2026-11-29-0413"
 # Async runtime
 tokio = { version = "1.51", features = ["full"] }
 tokio-util = { version = "0.7", features = ["codec"] }
@@ -76,3 +77,9 @@ strip = false
 [profile.dev]
 opt-level = 0
 debug = true
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_only)', 'cfg(verus_keep_ghost)', 'cfg(pdd_refute, values(any()))'] }
