@@ -57,6 +57,9 @@ jobs:
           key: pdd-kit-0.0.17-verus-0.2026.11.29.f823b28-rust-1.100.0-${{ runner.os }}-${{ runner.arch }}
       - name: Install the pinned Verus and Rust archives
         run: pdd-kit tool verus install
+      # Verus runs on the Rust release it names; on Linux the install above leaves it to rustup.
+      - name: Install the Rust toolchain Verus runs on
+        run: rustup toolchain install 1.100.0 --profile minimal --component rust-src
       # The command is copied from `pdd-kit tool verus knowledge`; it runs the committed .github/pdd-kit/trust-gate.mjs.
       - name: Verify every Verus crate and run its trust gate
         run: |
