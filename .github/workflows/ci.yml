@@ -49,7 +49,10 @@ jobs:
           node-version: 24
       - name: Install PDD Kit
         run: |
-          curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/0.0.17/scripts/install.sh | bash -s -- --version 0.0.17 --minimal
+          # The installer of PDD Kit 0.0.17, pinned by commit and checked by hash before it runs.
+          curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/a9abb629c423c3eabfc37488acf98af2697f01c0/scripts/install.sh -o "$RUNNER_TEMP/pdd-kit-install.sh"
+          echo "d62ea151d3e4e69d083e96fe167fc3d69e48e806e65bf35175cf941bf6b4d7e3  $RUNNER_TEMP/pdd-kit-install.sh" | sha256sum -c -
+          bash -s -- --version 0.0.17 --minimal < "$RUNNER_TEMP/pdd-kit-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/cache@v4
         with:

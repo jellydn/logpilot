@@ -60,9 +60,11 @@ Some functions carry Verus contracts and proofs inside `verus! { … }` blocks: 
 The CI job `proofs (Verus)` checks the proofs. To run the same check locally, install [PDD Kit](https://github.com/githubnext/pdd-kit), then:
 
 ```bash
-pdd-kit tool verus install       # the pinned Verus and Rust toolchain
-pdd-kit tool verus trust --crate . --files src/buffer/ring.rs,src/pipeline/dedup.rs,src/analyzer/patterns.rs,src/models/alert.rs,src/models/severity.rs,src/verus_specs.rs
+pdd-kit tool verus install                    # the pinned Verus and Rust toolchain
+node .github/pdd-kit/trust-gate.mjs verus --crate .   # the same whole-crate gate CI runs
 ```
+
+Do not add `--files` to reproduce CI: it limits the `// TRUSTED:` checks to the listed files, so a missing comment elsewhere passes locally and fails in CI.
 
 `pdd-kit tool verus knowledge src/buffer/ring.rs` prints the exact install and CI commands. If you use mise, take its shims off `PATH` for these commands. When PDD Kit or Verus changes, run `pdd-kit tool verus trust-gate` and commit the new `.github/pdd-kit/trust-gate.mjs`.
 
