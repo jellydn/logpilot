@@ -217,6 +217,7 @@ impl AlertEvaluator {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for AlertEvaluator {
     fn default() -> Self {
         let (evaluator, _) = Self::new();
@@ -257,6 +258,7 @@ impl AlertRepository {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for AlertRepository {
     fn default() -> Self {
         Self::new()
@@ -312,6 +314,7 @@ impl ErrorRateCalculator {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for ErrorRateCalculator {
     fn default() -> Self {
         Self::new()

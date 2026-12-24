@@ -1,5 +1,7 @@
 //! Pattern tracking and detection (recurring errors, restart loops, new exceptions)
 
+#[cfg(verus_only)]
+use crate::models::severity::severe;
 use crate::models::{LogEntry, Pattern, Severity};
 use dashmap::DashMap;
 use std::collections::HashSet;
@@ -7,6 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::RwLock;
 use tokio::time::Instant;
+use vstd::prelude::*;
 
 /// Tracks patterns with sliding window frequency counting
 pub struct PatternTracker {
@@ -155,12 +158,24 @@ impl PatternTracker {
     }
 }
 
+verus! {
+
 /// Incident rule: a recurring pattern, or the first sighting of an Error or Fatal line.
 /// Takes only scalars so a verifier can check it on the shipped code.
-pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> bool {
+/// The result is one decision: open an incident or not.
+pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
+    ensures
+        // A recurring pattern always opens an incident, at every severity.
+        is_recurring ==> r,
+        // A pattern that is not recurring opens an incident only when it is new and its level is Error or Fatal.
+        !is_recurring ==> (r == (is_new && severe(severity))),
+{
     is_recurring || (is_new && severity.is_severe())
 }
 
+} // verus!
+
+// TRUSTED: Default only calls PatternTracker::new, plain Rust outside verus!; no proof reads a PatternTracker, and the pattern tests build one this way.
 impl Default for PatternTracker {
     fn default() -> Self {
         Self::new()
@@ -275,6 +290,7 @@ impl RestartLoopDetector {
     }
 }
 
+// TRUSTED: Default only calls RestartLoopDetector::new, plain Rust outside verus!; no proof reads a RestartLoopDetector.
 impl Default for RestartLoopDetector {
     fn default() -> Self {
         Self::new()
@@ -306,6 +322,7 @@ impl NewExceptionDetector {
     }
 }
 
+// TRUSTED: Default only calls NewExceptionDetector::new, plain Rust outside verus!; no proof reads a NewExceptionDetector.
 impl Default for NewExceptionDetector {
     fn default() -> Self {
         Self::new()
@@ -363,4 +380,80 @@ mod tests {
         detector.check(&stop_entry);
         // Should detect potential loop if another start comes quickly
     }
+}
+
+#[cfg(test)]
+mod spots {
+    use super::*;
+    use vstd::pervasive::runtime_assert;
+
+    verus! {
+
+    /// pdd_spot: a recurring Info pattern that is not new opens an incident.
+    #[test]
+    fn spot_recurring_info_opens() {
+        let r = should_open_incident(false, true, Severity::Info);
+        runtime_assert(r);
+    }
+
+    /// pdd_spot: a new Error pattern opens an incident.
+    #[test]
+    fn spot_new_error_opens() {
+        let r = should_open_incident(true, false, Severity::Error);
+        runtime_assert(r);
+    }
+
+    /// pdd_spot: a new Fatal pattern opens an incident.
+    #[test]
+    fn spot_new_fatal_opens() {
+        let r = should_open_incident(true, false, Severity::Fatal);
+        runtime_assert(r);
+    }
+
+    /// pdd_spot: a new Warn pattern does not open an incident.
+    #[test]
+    fn spot_new_warn_stays_closed() {
+        let r = should_open_incident(true, false, Severity::Warn);
+        runtime_assert(!r);
+    }
+
+    /// pdd_spot: a new pattern with no known level does not open an incident.
+    #[test]
+    fn spot_new_unknown_stays_closed() {
+        let r = should_open_incident(true, false, Severity::Unknown);
+        runtime_assert(!r);
+    }
+
+    /// pdd_spot: a known Fatal pattern that is not recurring does not open a second incident.
+    #[test]
+    fn spot_known_fatal_stays_closed() {
+        let r = should_open_incident(false, false, Severity::Fatal);
+        runtime_assert(!r);
+    }
+
+    /// pdd_refute: the contract must not let a new Unknown line open an incident.
+    #[cfg(pdd_refute = "new_unknown_opens")]
+    #[test]
+    fn refute_new_unknown_opens() {
+        let r = should_open_incident(true, false, Severity::Unknown);
+        runtime_assert(r);
+    }
+
+    /// pdd_refute: the contract must not let a known Fatal line that is not recurring open an incident.
+    #[cfg(pdd_refute = "known_fatal_opens")]
+    #[test]
+    fn refute_known_fatal_opens() {
+        let r = should_open_incident(false, false, Severity::Fatal);
+        runtime_assert(r);
+    }
+
+    /// pdd_refute: the contract must not let a recurring Trace pattern stay closed.
+    #[cfg(pdd_refute = "recurring_trace_closed")]
+    #[test]
+    fn refute_recurring_trace_closed() {
+        let r = should_open_incident(false, true, Severity::Trace);
+        runtime_assert(!r);
+    }
+
+    } // verus!
 }

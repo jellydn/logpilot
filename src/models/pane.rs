@@ -11,6 +11,7 @@ pub enum PaneStatus {
     Error,
 }
 
+// TRUSTED: plain Rust outside verus! that writes a fixed name for each variant; no proof calls it.
 impl fmt::Display for PaneStatus {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
