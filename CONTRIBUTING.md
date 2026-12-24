@@ -53,6 +53,19 @@ cargo clippy -- -D warnings
 cargo check --all-targets
 ```
 
+### Verus Proofs
+
+Some functions carry Verus contracts and proofs inside `verus! { … }` blocks: the ring buffer, SimHash deduplication, the incident rule and alert transitions. The plain `cargo build` erases them, so the release binary is the proven code. The plans are in `plans/`, and the evidence is in `research/`.
+
+The CI job `proofs (Verus)` checks the proofs. To run the same check locally, install [PDD Kit](https://github.com/githubnext/pdd-kit), then:
+
+```bash
+pdd-kit tool verus install       # the pinned Verus and Rust toolchain
+pdd-kit tool verus trust --crate . --files src/buffer/ring.rs,src/pipeline/dedup.rs,src/analyzer/patterns.rs,src/models/alert.rs,src/models/severity.rs,src/verus_specs.rs
+```
+
+`pdd-kit tool verus knowledge src/buffer/ring.rs` prints the exact install and CI commands. If you use mise, take its shims off `PATH` for these commands. When PDD Kit or Verus changes, run `pdd-kit tool verus trust-gate` and commit the new `.github/pdd-kit/trust-gate.mjs`.
+
 ## Project Structure
 
 ```

@@ -37,3 +37,82 @@ jobs:
         with:
           components: clippy
       - run: cargo clippy --all-features -- -D warnings
+
+  proofs-verus:
+    name: proofs (Verus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install PDD Kit
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/0.0.17/scripts/install.sh | bash -s -- --version 0.0.17 --minimal
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.pdd-kit/tools
+          key: pdd-kit-0.0.17-verus-0.2026.11.29.f823b28-rust-1.100.0-${{ runner.os }}-${{ runner.arch }}
+      - name: Install the pinned Verus and Rust archives
+        run: pdd-kit tool verus install
+      # The command is copied from `pdd-kit tool verus knowledge`; it runs the committed .github/pdd-kit/trust-gate.mjs.
+      - name: Verify every Verus crate and run its trust gate
+        run: |
+          sh -c 'set -eu
+          top="$(pwd)"
+          list="$(mktemp)"
+          trap '\''rm -f "$list"'\'' EXIT
+          tracked() {
+            git ls-files -z -- "$@" > "$list" || { printf '\''git couldn'\''\'\'''\''t list the files it tracks, so this step checked nothing: run it in the repository'\''\'\'''\''s checkout\n'\'' >&2; exit 1; }
+            tr -d '\''\n'\'' < "$list" | cmp -s - "$list" || { printf '\''git tracks a file whose name holds a newline, which this step can'\''\'\'''\''t read as one name, so it stops: rename it\n'\'' >&2; exit 1; }
+            tr '\''\000'\'' '\''\n'\'' < "$list"
+          }
+          manifests="$(tracked '\''Cargo.toml'\'' '\''*/Cargo.toml'\'')"
+          sources="$(tracked '\''*.rs'\'')"
+          unread() { printf '\''%s is tracked by git, but this step can'\''\'\'''\''t read it, so it fails rather than pass it unchecked\n'\'' "$1" >&2; exit 1; }
+          crates='\'''\''
+          while IFS= read -r manifest; do
+            [ -n "$manifest" ] || continue
+            if grep -q -e '\''^\[package\.metadata\.verus\]'\'' -- "$manifest"; then :; else found=$?; [ "$found" = 1 ] && continue; unread "$manifest"; fi
+            crates="$crates$(dirname -- "$manifest")
+          "
+          done <<EOF
+          $manifests
+          EOF
+          unchecked='\'''\''
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            if grep -Eq -e '\''verus!|vstd::'\'' -- "$file"; then :; else found=$?; [ "$found" = 1 ] && continue; unread "$file"; fi
+            dir="$(dirname -- "$file")"
+            owner='\'''\''
+            while :; do
+              if [ "$dir" = . ]; then manifest=Cargo.toml; else manifest="$dir/Cargo.toml"; fi
+              if printf '\''%s\n'\'' "$manifests" | grep -qxF -e "$manifest"; then owner="$dir"; break; fi
+              [ "$dir" != . ] || break
+              dir="$(dirname -- "$dir")"
+            done
+            [ -n "$owner" ] && printf '\''%s\n'\'' "$crates" | grep -qxF -e "$owner" || unchecked="$unchecked  $file
+          "
+          done <<EOF
+          $sources
+          EOF
+          [ -z "$unchecked" ] || { printf '\''Verus code that no crate with [package.metadata.verus] holds, so this step would check nothing of it:\n%sAdd [package.metadata.verus] with verify = true to its crate'\''\'\'''\''s Cargo.toml, as PDD Kit'\''\'\'''\''s Verus scaffold sets a crate up, and commit it. Then run the same check in your checkout, from the repository'\''\'\'''\''s top: node .github/pdd-kit/trust-gate.mjs verus --crate <the crate'\''\'\'''\''s folder>\n'\'' "$unchecked" >&2; exit 1; }
+          while IFS= read -r crate; do
+            [ -n "$crate" ] || continue
+            echo "== $crate"
+            (
+              cd "./$crate" || { printf '\''%s'\''\'\'''\''s folder couldn'\''\'\'''\''t be entered, so its trust gate didn'\''\'\'''\''t run.\n'\'' "$crate" >&2; exit 3; }
+              if [ -s trusted.txt ]; then node "$top/.github/pdd-kit/trust-gate.mjs" verus --crate . --expect trusted.txt; else node "$top/.github/pdd-kit/trust-gate.mjs" verus --crate .; fi || exit 1
+            ) || {
+              [ "$?" != 3 ] || exit 1
+              case "$crate" in -*) shown="./$crate" ;; *) shown="$crate" ;; esac
+              word="'\''$(printf '\''%s'\'' "$shown" | sed "s/'\''/'\''\\\\'\'''\''/g")'\''"
+              if [ -s "$crate/trusted.txt" ]; then local_check="node .github/pdd-kit/trust-gate.mjs verus --crate $word --expect $(printf '\''%s'\'' "$word" | sed "s/'\''$/\/trusted.txt'\''/")"; else local_check="node .github/pdd-kit/trust-gate.mjs verus --crate $word"; fi
+              printf '\''%s failed its trust gate. Run the same check in your checkout, from the repository'\''\'\'''\''s top: %s\n'\'' "$crate" "$local_check" >&2
+              exit 1
+            }
+          done <<EOF
+          $crates
+          EOF'

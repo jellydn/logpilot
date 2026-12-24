@@ -53,6 +53,7 @@ impl ClusterEngine {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for ClusterEngine {
     fn default() -> Self {
         Self::new()
@@ -144,6 +145,7 @@ impl ClusterManager {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for ClusterManager {
     fn default() -> Self {
         Self::new()
