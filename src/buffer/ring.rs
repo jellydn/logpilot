@@ -41,6 +41,8 @@ impl RingBuffer {
             // Note: a new buffer is empty and keeps the settings it was given.
             r.entries_spec().len() == 0 && r.capacity_spec() == capacity && r.retention_spec() == retention_minutes,
     {
+        // Callers outside verus! are not checked, so refuse capacity 0 at run time too.
+        assert!(capacity > 0, "RingBuffer capacity must be at least 1");
         Self {
             capacity,
             buffer: VecDeque::with_capacity(capacity),

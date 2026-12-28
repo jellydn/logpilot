@@ -6,6 +6,7 @@
 
 pub mod cluster;
 pub mod dedup;
+mod dedup_proofs;
 pub mod formats;
 pub mod parser;
 

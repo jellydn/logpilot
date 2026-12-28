@@ -119,135 +119,6 @@ pub open spec fn word_hashes(text: Seq<char>) -> Seq<u64> {
     words_of(text).map_values(|w: Seq<char>| word_hash(w))
 }
 
-/// The number of set bits of `x` below `n`, counted in the same order as `differing_bits`.
-spec fn set_bits_below(x: u64, n: nat) -> nat
-    decreases n,
-{
-    if n == 0 {
-        0
-    } else {
-        set_bits_below(x, (n - 1) as nat) + if bit_set(x, (n - 1) as nat) {
-            1nat
-        } else {
-            0nat
-        }
-    }
-}
-
-/// vstd's count of ones takes off the lowest bit and counts the rest.
-proof fn lemma_count_ones_step(y: u64)
-    ensures
-        vstd::std_specs::bits::nat_count_ones(y as nat) == (if y & 1u64 == 1u64 { 1nat } else { 0nat }) + vstd::std_specs::bits::nat_count_ones(
-            (y >> 1u64) as nat,
-        ),
-{
-    assert(y & 1u64 == y % 2) by (bit_vector);
-    assert(y >> 1u64 == y / 2) by (bit_vector);
-    reveal_with_fuel(vstd::std_specs::bits::nat_count_ones, 2);
-}
-
-/// The ones of `x` are its set bits below `k` plus the ones of `x >> k`.
-proof fn lemma_count_ones_shift(x: u64, k: nat)
-    requires
-        k <= 63,
-    ensures
-        vstd::std_specs::bits::nat_count_ones(x as nat) == set_bits_below(x, k) + vstd::std_specs::bits::nat_count_ones((x >> (k as u64)) as nat),
-    decreases k,
-{
-    if k == 0 {
-        assert(x >> 0u64 == x) by (bit_vector);
-    } else {
-        let j = (k - 1) as nat;
-        let ju = j as u64;
-        lemma_count_ones_shift(x, j);
-        lemma_count_ones_step(x >> ju);
-        assert((x >> ju) >> 1u64 == x >> add(ju, 1u64)) by (bit_vector)
-            requires
-                ju < 63u64,
-        ;
-    }
-}
-
-/// vstd's count of ones of a u64 is its number of set bits among all 64 bits.
-proof fn lemma_count_ones_is_set_bits(x: u64)
-    ensures
-        vstd::std_specs::bits::nat_count_ones(x as nat) == set_bits_below(x, 64),
-{
-    lemma_count_ones_shift(x, 63);
-    assert(x >> 63u64 == (x >> 63u64) & 1u64) by (bit_vector);
-    assert(x >> 63u64 <= 1u64) by (bit_vector);
-    reveal_with_fuel(vstd::std_specs::bits::nat_count_ones, 2);
-    assert(set_bits_below(x, 64) == set_bits_below(x, 63) + if bit_set(x, 63) {
-        1nat
-    } else {
-        0nat
-    });
-}
-
-/// The bits where `a` and `b` differ are the set bits of `a ^ b`.
-proof fn lemma_differing_bits_is_xor(a: u64, b: u64, n: nat)
-    requires
-        n <= 64,
-    ensures
-        differing_bits(a, b, n) == set_bits_below(a ^ b, n),
-        set_bits_below(a ^ b, n) <= n,
-    decreases n,
-{
-    if n > 0 {
-        lemma_differing_bits_is_xor(a, b, (n - 1) as nat);
-        let i = ((n - 1) as nat) as u64;
-        assert((((a >> i) & 1u64) == 1u64) != (((b >> i) & 1u64) == 1u64) <==> (((a ^ b) >> i) & 1u64)
-            == 1u64) by (bit_vector);
-    }
-}
-
-/// No more hashes have bit i set than there are hashes.
-proof fn lemma_ones_at_bound(hashes: Seq<u64>, i: nat)
-    ensures
-        ones_at(hashes, i) <= hashes.len(),
-    decreases hashes.len(),
-{
-    if hashes.len() > 0 {
-        lemma_ones_at_bound(hashes.drop_last(), i);
-    }
-}
-
-/// No hashes give a SimHash of 0.
-proof fn lemma_simhash_value_empty(hashes: Seq<u64>, n: nat)
-    requires
-        hashes.len() == 0,
-    ensures
-        simhash_value(hashes, n) == 0,
-    decreases n,
-{
-    if n > 0 {
-        lemma_simhash_value_empty(hashes, (n - 1) as nat);
-        assert(ones_at(hashes, (n - 1) as nat) == 0);
-    }
-}
-
-/// two_pow(i) is the u64 value 1 << i for each bit place i.
-proof fn lemma_two_pow_is_shl(i: u64)
-    requires
-        i < 64,
-    ensures
-        two_pow(i as nat) == (1u64 << i) as nat,
-    decreases i,
-{
-    if i == 0 {
-        assert(1u64 << 0u64 == 1u64) by (bit_vector);
-    } else {
-        let j = (i - 1) as u64;
-        lemma_two_pow_is_shl(j);
-        assert(1u64 << j <= 0x4000_0000_0000_0000u64 && 1u64 << i == add(1u64 << j, 1u64 << j))
-            by (bit_vector)
-            requires
-                0u64 < i < 64u64,
-                j == sub(i, 1u64),
-        ;
-    }
-}
-
 impl Deduplicator {
     /// Computes the 64-bit SimHash of a text: bit i is 1 when more than half of the
     /// text's words have bit i set in their hash. The words and their hashes come from
@@ -283,7 +154,7 @@ impl Deduplicator {
             }
             assert(hashes@ =~= word_hashes(text@));
             if text@.len() == 0 {
-                lemma_simhash_value_empty(hashes@, 64);
+                super::dedup_proofs::lemma_simhash_value_empty(hashes@, 64);
             }
         }
         Self::simhash_from_hashes(&hashes)
@@ -316,7 +187,7 @@ impl Deduplicator {
             proof {
                 assert(hashes@.take(k + 1).drop_last() =~= hashes@.take(k as int));
                 assert forall|j: nat| ones_at(hashes@.take(k as int), j) <= k by {
-                    lemma_ones_at_bound(hashes@.take(k as int), j);
+                    super::dedup_proofs::lemma_ones_at_bound(hashes@.take(k as int), j);
                 }
             }
             let mut i: usize = 0;
@@ -369,7 +240,7 @@ impl Deduplicator {
         {
             let shift = i as u64;
             proof {
-                lemma_two_pow_is_shl(shift);
+                super::dedup_proofs::lemma_two_pow_is_shl(shift);
             }
             if hash_vector[i] > 0 {
                 assert(1u64 << shift <= 0x8000_0000_0000_0000u64) by (bit_vector)
@@ -432,8 +303,8 @@ impl Deduplicator {
             r == differing_bits(a, b, 64),
     {
         proof {
-            lemma_count_ones_is_set_bits(a ^ b);
-            lemma_differing_bits_is_xor(a, b, 64);
+            super::dedup_proofs::lemma_count_ones_is_set_bits(a ^ b);
+            super::dedup_proofs::lemma_differing_bits_is_xor(a, b, 64);
         }
         (a ^ b).count_ones()
     }
@@ -515,10 +386,20 @@ impl Deduplicator {
         normalized
     }
 
+    /// True when `compute_simhash` may take the text: at most `i32::MAX` characters, so no
+    /// bit counter overflows. A UTF-8 text never has more characters than bytes, so the
+    /// byte length is enough to check.
+    fn fits_simhash(text: &str) -> bool {
+        text.len() <= i32::MAX as usize
+    }
+
     /// Check if an entry is a duplicate of a previously seen entry
     /// Returns the signature of the matching entry if found
     pub fn find_duplicate(&self, entry: &LogEntry) -> Option<String> {
         let normalized = Self::normalize_content(&entry.raw_content);
+        if !Self::fits_simhash(&normalized) {
+            return None;
+        }
         let hash = Self::compute_simhash(&normalized);
 
         // Check against all known signatures
@@ -532,8 +413,13 @@ impl Deduplicator {
         None
     }
 
-    /// Add an entry to the deduplication index
+    /// Add an entry to the deduplication index. A text too long for SimHash is not indexed.
     pub fn add_signature(&mut self, entry: &LogEntry, signature: String) {
+        let normalized = Self::normalize_content(&entry.raw_content);
+        if !Self::fits_simhash(&normalized) {
+            return;
+        }
+
         // Periodic TTL sweep — every 10k insertions or at size threshold
         self.insertion_count += 1;
         if self.insertion_count % 10_000 == 0 || self.signatures.len() > MAX_DEDUP_SIGNATURES / 2 {
@@ -543,7 +429,6 @@ impl Deduplicator {
         // Evict old entries if at capacity
         self.evict_if_needed();
 
-        let normalized = Self::normalize_content(&entry.raw_content);
         let hash = Self::compute_simhash(&normalized);
         self.signatures.insert(signature.clone(), hash);
         self.seen_at.insert(signature.clone(), Instant::now());

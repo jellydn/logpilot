@@ -42,6 +42,14 @@ jobs:
     name: proofs (Verus)
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Upgrade PDD Kit here: the installer commit and hash belong to its release, and the
+    # Verus and Rust versions are the ones that release pins (pdd-kit tool verus knowledge).
+    env:
+      PDD_KIT_VERSION: "0.0.17"
+      PDD_KIT_COMMIT: a9abb629c423c3eabfc37488acf98af2697f01c0
+      PDD_KIT_INSTALLER_SHA256: d62ea151d3e4e69d083e96fe167fc3d69e48e806e65bf35175cf941bf6b4d7e3
+      VERUS_VERSION: 0.2026.11.29.f823b28
+      VERUS_RUST: "1.100.0"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -49,20 +57,20 @@ jobs:
           node-version: 24
       - name: Install PDD Kit
         run: |
-          # The installer of PDD Kit 0.0.17, pinned by commit and checked by hash before it runs.
-          curl -fsSL https://raw.githubusercontent.com/githubnext/pdd-kit/a9abb629c423c3eabfc37488acf98af2697f01c0/scripts/install.sh -o "$RUNNER_TEMP/pdd-kit-install.sh"
-          echo "d62ea151d3e4e69d083e96fe167fc3d69e48e806e65bf35175cf941bf6b4d7e3  $RUNNER_TEMP/pdd-kit-install.sh" | sha256sum -c -
-          bash -s -- --version 0.0.17 --minimal < "$RUNNER_TEMP/pdd-kit-install.sh"
+          # The installer, pinned by commit and checked by hash before it runs.
+          curl -fsSL "https://raw.githubusercontent.com/githubnext/pdd-kit/$PDD_KIT_COMMIT/scripts/install.sh" -o "$RUNNER_TEMP/pdd-kit-install.sh"
+          echo "$PDD_KIT_INSTALLER_SHA256  $RUNNER_TEMP/pdd-kit-install.sh" | sha256sum -c -
+          bash -s -- --version "$PDD_KIT_VERSION" --minimal < "$RUNNER_TEMP/pdd-kit-install.sh"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/cache@v4
         with:
           path: ~/.pdd-kit/tools
-          key: pdd-kit-0.0.17-verus-0.2026.11.29.f823b28-rust-1.100.0-${{ runner.os }}-${{ runner.arch }}
+          key: pdd-kit-${{ env.PDD_KIT_VERSION }}-verus-${{ env.VERUS_VERSION }}-rust-${{ env.VERUS_RUST }}-${{ runner.os }}-${{ runner.arch }}
       - name: Install the pinned Verus and Rust archives
         run: pdd-kit tool verus install
       # Verus runs on the Rust release it names; on Linux the install above leaves it to rustup.
       - name: Install the Rust toolchain Verus runs on
-        run: rustup toolchain install 1.100.0 --profile minimal --component rust-src
+        run: rustup toolchain install "$VERUS_RUST" --profile minimal --component rust-src
       # The command is copied from `pdd-kit tool verus knowledge`; it runs the committed .github/pdd-kit/trust-gate.mjs.
       - name: Verify every Verus crate and run its trust gate
         run: |
