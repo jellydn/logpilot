@@ -1,5 +1,8 @@
 use thiserror::Error;
 
+// TRUSTED(core::fmt::Display): thiserror writes the messages from the #[error] attributes; no proof calls it.
+// TRUSTED(core::convert::From<std::io::Error>): thiserror wraps the error from #[from]; no proof calls it.
+// TRUSTED(core::convert::From<sqlx::Error>): thiserror wraps the error from #[from]; no proof calls it.
 #[derive(Error, Debug)]
 pub enum LogPilotError {
     #[error("IO error: {0}")]

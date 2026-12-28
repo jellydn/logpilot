@@ -212,6 +212,7 @@ impl MultiPaneCapture {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for MultiPaneCapture {
     fn default() -> Self {
         Self::new()

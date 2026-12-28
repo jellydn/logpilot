@@ -122,6 +122,7 @@ impl IncidentDetector {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for IncidentDetector {
     fn default() -> Self {
         Self::new()
@@ -165,6 +166,7 @@ impl IncidentRepository {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that only calls the type's new(); no proof calls it.
 impl Default for IncidentRepository {
     fn default() -> Self {
         Self::new()

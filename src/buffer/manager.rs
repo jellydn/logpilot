@@ -4,7 +4,7 @@
 
 use crate::buffer::persistence::PersistenceStore;
 use crate::buffer::ring::RingBuffer;
-use crate::error::Result;
+use crate::error::{LogPilotError, Result};
 use crate::models::{LogEntry, Severity};
 use chrono::{DateTime, Utc};
 use std::collections::HashMap;
@@ -27,7 +27,10 @@ pub struct BufferManager {
 
 impl BufferManager {
     /// Create a new buffer manager without persistence
+    ///
+    /// Panics when `capacity` is 0: each pane's ring buffer needs room for at least one entry.
     pub fn new_in_memory(capacity: usize, retention_minutes: u32) -> Self {
+        assert!(capacity > 0, "buffer capacity must be at least 1");
         Self {
             buffers: RwLock::new(HashMap::new()),
             persistence: None,
@@ -44,6 +47,9 @@ impl BufferManager {
         retention_minutes: u32,
         persist_severity: Severity,
     ) -> Result<Self> {
+        if capacity == 0 {
+            return Err(LogPilotError::config("buffer capacity must be at least 1"));
+        }
         let persistence = PersistenceStore::new(db_path).await?;
 
         Ok(Self {

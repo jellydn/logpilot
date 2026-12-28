@@ -1,16 +1,8 @@
 use clap::{Parser, Subcommand};
 use tracing::info;
 
-mod analyzer;
-mod buffer;
-mod capture;
-mod cli;
-mod error;
-mod mcp;
-mod models;
-mod pipeline;
-
-use error::Result;
+use logpilot::cli;
+use logpilot::Result;
 
 #[derive(Parser)]
 #[command(name = "logpilot")]

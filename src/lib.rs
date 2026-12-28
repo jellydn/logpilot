@@ -1,3 +1,6 @@
+#[cfg(verus_only)]
+mod verus_specs;
+
 pub mod analyzer;
 pub mod buffer;
 pub mod capture;
@@ -68,6 +71,7 @@ fn default_error_rate_threshold() -> u32 {
     10
 }
 
+// TRUSTED: plain Rust outside verus! that fills in the default alert settings; no proof calls it.
 impl Default for AlertConfig {
     fn default() -> Self {
         Self {
@@ -79,6 +83,7 @@ impl Default for AlertConfig {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that fills in the default settings and data folder; no proof calls it.
 impl Default for Config {
     fn default() -> Self {
         let data_dir = dirs::data_dir()

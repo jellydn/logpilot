@@ -6,6 +6,7 @@
 
 pub mod cluster;
 pub mod dedup;
+mod dedup_proofs;
 pub mod formats;
 pub mod parser;
 
@@ -29,6 +30,7 @@ impl Pipeline {
     }
 }
 
+// TRUSTED: plain Rust outside verus! that makes a channel with no receiver; no proof calls it.
 impl Default for Pipeline {
     fn default() -> Self {
         let (tx, _rx) = mpsc::unbounded_channel::<LogEntry>();
