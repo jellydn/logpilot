@@ -118,39 +118,39 @@ A function with its contract and `#[verifier::external_body]`. Verus trusts the 
 ## Trusted Computing Base
 
 **`str::split_whitespace` and `collect`** *(assumed)*:
-They give the words of the text in order, and never more words than characters. `test_split_words_counts` checks both, also with Unicode whitespace. → [`src/pipeline/dedup.rs:404-409`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L404-L409)
+They give the words of the text in order, and never more words than characters. `test_split_words_counts` checks both, also with Unicode whitespace. → [`src/pipeline/dedup.rs:275-280`](https://github.com/jellydn/logpilot/blob/847af73/src/pipeline/dedup.rs#L275-L280)
 
 **`DefaultHasher`** *(assumed)*:
-It gives one fixed hash for each word. → [`src/pipeline/dedup.rs:414-418`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/pipeline/dedup.rs#L414-L418)
+It gives one fixed hash for each word. → [`src/pipeline/dedup.rs:285-289`](https://github.com/jellydn/logpilot/blob/847af73/src/pipeline/dedup.rs#L285-L289)
 
 **`chrono::Utc::now`** *(assumed)*:
-It returns a time. The proofs need nothing more, so they do not know which time it is. → [`src/verus_specs.rs:54-55`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L54-L55)
+It returns a time. The proofs need nothing more, so they do not know which time it is. → [`src/verus_specs.rs:54-55`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L54-L55)
 
 **`Uuid`** *(assumed)*:
-Verus sees it as an opaque type. No proof reads inside an id. → [`src/verus_specs.rs:13-16`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L13-L16)
+Verus sees it as an opaque type. No proof reads inside an id. → [`src/verus_specs.rs:13-16`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L13-L16)
 
 **`Utc` and `DateTime<Utc>`** *(assumed)*:
-Verus sees them as opaque types. No proof reads or orders a time. Two no-method trait specs of chrono's `TimeZone` and `Offset` let Verus name `DateTime<Tz>`. → [`src/verus_specs.rs:18-40`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L18-L40)
+Verus sees them as opaque types. No proof reads or orders a time. Two no-method trait specs of chrono's `TimeZone` and `Offset` let Verus name `DateTime<Tz>`. → [`src/verus_specs.rs:18-40`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L18-L40)
 
 **`Severity`** *(assumed)*:
-Verus sees its seven variants through a transparent type spec, because the enum stays outside `verus!` for its serde derives. → [`src/verus_specs.rs:9-11`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L9-L11)
+Verus sees its seven variants through a transparent type spec, because the enum stays outside `verus!` for its serde derives. → [`src/verus_specs.rs:9-11`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L9-L11)
 
 **`Alert`, `AlertStatus` and `AlertType`** *(assumed)*:
-Verus sees their fields and variants through transparent type specs, because they stay outside `verus!` for their serde derives. → [`src/verus_specs.rs:42-52`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L42-L52)
+Verus sees their fields and variants through transparent type specs, because they stay outside `verus!` for their serde derives. → [`src/verus_specs.rs:42-52`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L42-L52)
 
 **`LogEntry`** *(assumed)*:
-Verus sees its fields through a transparent type spec, so the ring buffer tests can read `sequence`. No production entrypoint contract reads inside a log entry. → [`src/verus_specs.rs:57-59`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L57-L59)
+Verus sees its fields through a transparent type spec, so the ring buffer tests can read `sequence`. No production entrypoint contract reads inside a log entry. → [`src/verus_specs.rs:57-59`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L57-L59)
 
 **`Deduplicator`** *(assumed)*:
-Verus sees it as an opaque type. No proof reads its maps, queue or clock. → [`src/verus_specs.rs:61-64`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/verus_specs.rs#L61-L64)
+Verus sees it as an opaque type. No proof reads its maps, queue or clock. → [`src/verus_specs.rs:61-64`](https://github.com/jellydn/logpilot/blob/847af73/src/verus_specs.rs#L61-L64)
 
 **`Display` and `Default` impls** *(assumed)*:
-`Display` on `Severity`, `AlertType` and `AlertStatus` writes fixed names. `Default` on `RingBuffer` calls the verified `new(10000, 30)`. The other `Default` impls call plain `new` functions. No proof calls them. → [`src/buffer/ring.rs:173-174`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L173-L174)
+`Display` on `Severity`, `AlertType` and `AlertStatus` writes fixed names. `Default` on `RingBuffer` calls the verified `new(10000, 30)`. The other `Default` impls call plain `new` functions. No proof calls them. → [`src/buffer/ring.rs:175-176`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L175-L176)
 
 **Test helpers `entry`, `alert` and `same_time`** *(assumed)*:
-`entry` builds a log entry with the given sequence. `alert` builds an ErrorRate alert with the given status, and with or without an acknowledgement time. `same_time` is Option's and chrono's own `==`. Every test run executes them. → [`src/models/alert.rs:206-210`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L206-L210)
+`entry` builds a log entry with the given sequence. `alert` builds an ErrorRate alert with the given status, and with or without an acknowledgement time. `same_time` is Option's and chrono's own `==`. Every test run executes them. → [`src/models/alert.rs:206-210`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L206-L210)
 
 **Callers that use regex, async or DashMap** *(assumed)*:
-`PatternTracker::track`, `find_duplicate`, `add_signature` and `AlertEngine` stay plain Rust. No proof shows that they meet the preconditions. → [`src/analyzer/patterns.rs:110-111`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/analyzer/patterns.rs#L110-L111)
+`PatternTracker::track`, `find_duplicate`, `add_signature` and `AlertEngine` stay plain Rust. No proof shows that they meet the preconditions. → [`src/analyzer/patterns.rs:110-111`](https://github.com/jellydn/logpilot/blob/847af73/src/analyzer/patterns.rs#L110-L111)
 
 </details>

@@ -22,20 +22,20 @@ flowchart LR
   P -->|room| E
 ```
 
-**Caption:** The manager calls push for each captured line. Push is in scope. The VecDeque calls use the specs that vstd gives. The manager stays plain Rust and is not proven to meet the preconditions.
+**Caption:** The manager calls push for each captured line. Push is in scope. The VecDeque calls use the specs that vstd gives. The manager stays plain Rust; it refuses capacity 0 at run time.
 
 The buffer is read as `entries_spec()`, the sequence of its entries, oldest first. `capacity_spec()` and `retention_spec()` read its settings, because Verus refuses private fields in a public contract. No contract reads inside an entry. Push does not read the time or the retention setting, and `cleanup` is out of scope.
 
 ## Decisions
 
 - **`RingBuffer` goes inside `verus!` where it is.** Its fields are `usize`, `VecDeque<LogEntry>` and `u32`, and vstd has specs for `len`, `pop_front` and `push_back`. A transparent type spec gives Verus the fields of `LogEntry`, so the tests can read `sequence`. This is an assumed decision.
-- Still open: should a buffer with capacity 0 be refused, raised to 1, or keep nothing? Today `push` on such a buffer leaves 1 entry. Until someone answers, the plan assumes push requires a capacity of 1 or more, and `RingBuffer::new` requires it too, so the requirement sits where a buffer is made. Both makers of a buffer, `Default` and `BufferManager`, are outside `verus!`, so nothing checks them.
+- **Answer:** the engineer chose to refuse capacity 0 at run time. `RingBuffer::new` keeps its `requires capacity > 0` and also asserts it, so a plain caller that passes 0 panics before a buffer exists. `BufferManager::new_in_memory` panics on 0, and `BufferManager::with_persistence` returns a configuration error. Push still requires a capacity of 1 or more.
 - **May the plan write these contracts into the source files?** The first request said "plan only". **Answer:** Yes, on the branch, with the two reviews. [chat, 23 Dec 03:07 UTC](pdd-chat:pkd814b683?at=2026-12-23T03%3A07%3A59.749Z)
 - **Permission to prove:** The engineer asked to prove these plans under the recorded assumptions. The open questions stay open, and any result that depends on them is conditional. [chat, 23 Dec 07:27 UTC](pdd-chat:pk88e4228d?at=2026-12-23T07%3A27%3A03.658Z)
 
 # Entrypoints
 
-## 1. `RingBuffer::push(entry)` → [`push`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+## 1. `RingBuffer::push(entry)` → [`push`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 - **Description:** Adds the entry at the end, and first drops the oldest entry when the buffer is full.
 
@@ -44,7 +44,7 @@ The buffer is read as `entries_spec()`, the sequence of its entries, oldest firs
 <details>
 <summary>Formal spec</summary>
 
-[`src/buffer/ring.rs:51-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+[`src/buffer/ring.rs:53-69`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -81,7 +81,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+[`src/buffer/ring.rs:53-69`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -126,8 +126,6 @@ Scenario: A full buffer cannot grow past its capacity
 
 </details>
 
-Still open: what must a buffer with capacity 0 do? Until someone answers, the plan assumes push requires a capacity of 1 or more.
-
 </details>
 
 <details>
@@ -142,7 +140,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+[`src/buffer/ring.rs:53-69`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -201,7 +199,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+[`src/buffer/ring.rs:53-69`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)
@@ -260,7 +258,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/buffer/ring.rs:51-67`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/buffer/ring.rs#L51-L67)
+[`src/buffer/ring.rs:53-69`](https://github.com/jellydn/logpilot/blob/847af73/src/buffer/ring.rs#L53-L69)
 
 ```rust
 pub fn push(&mut self, entry: LogEntry)

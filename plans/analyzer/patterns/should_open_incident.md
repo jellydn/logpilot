@@ -35,7 +35,7 @@ The rule has no preconditions and no effects. It reads only its three arguments.
 
 # Entrypoints
 
-## 1. `should_open_incident(is_new, is_recurring, severity)` → [`should_open_incident`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/analyzer/patterns.rs#L163-L171)
+## 1. `should_open_incident(is_new, is_recurring, severity)` → [`should_open_incident`](https://github.com/jellydn/logpilot/blob/847af73/src/analyzer/patterns.rs#L163-L171)
 
 - **Description:** Returns true when the pattern recurs, or when it is new and its level is Error or Fatal.
 
@@ -44,7 +44,7 @@ The rule has no preconditions and no effects. It reads only its three arguments.
 <details>
 <summary>Formal spec</summary>
 
-[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/analyzer/patterns.rs#L163-L171)
+[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/847af73/src/analyzer/patterns.rs#L163-L171)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -71,7 +71,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/analyzer/patterns.rs#L163-L171)
+[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/847af73/src/analyzer/patterns.rs#L163-L171)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -129,7 +129,7 @@ flowchart TD
 
 **Formal spec**
 
-[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/analyzer/patterns.rs#L163-L171)
+[`src/analyzer/patterns.rs:163-171`](https://github.com/jellydn/logpilot/blob/847af73/src/analyzer/patterns.rs#L163-L171)
 
 ```rust
 pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity) -> (r: bool)
@@ -139,7 +139,7 @@ pub fn should_open_incident(is_new: bool, is_recurring: bool, severity: Severity
         !is_recurring ==> (r == (is_new && severe(severity))),
 ```
 
-[`src/models/severity.rs:21-32`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/severity.rs#L21-L32)
+[`src/models/severity.rs:21-32`](https://github.com/jellydn/logpilot/blob/847af73/src/models/severity.rs#L21-L32)
 
 ```rust
 pub open spec fn severe(s: Severity) -> bool { s is Error || s is Fatal }

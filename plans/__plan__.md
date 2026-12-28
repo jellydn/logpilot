@@ -13,4 +13,4 @@ LogPilot's verification plan: the ring buffer, SimHash deduplication, the incide
 
 ## Status
 
-Verus proves all six units in the real code at `9dc7aca`, under the two open questions' assumptions. Two adversaries on other model families could not break the proofs in the same round. No CI job runs the proof yet.
+Verus proves all six units in the real code at `847af73`, with run-time checks at the callers for the two preconditions the engineer answered. Two adversaries on other model families could not break the proofs in the same round. The CI job `proofs (Verus)` runs the proof and the trust gate.

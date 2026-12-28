@@ -37,7 +37,7 @@ The alert is read field by field. The time comes from `Utc::now`, a trusted piec
 
 # Entrypoints
 
-## 1. `Alert::acknowledge()` → [`acknowledge`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L74-L83)
+## 1. `Alert::acknowledge()` → [`acknowledge`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L74-L83)
 
 - **Description:** Makes an Active alert Acknowledged and records a time, and changes nothing for an alert in another status.
 
@@ -46,7 +46,7 @@ The alert is read field by field. The time comes from `Utc::now`, a trusted piec
 <details>
 <summary>Formal spec</summary>
 
-[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L74-L83)
+[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L74-L83)
 
 ```rust
 pub fn acknowledge(&mut self)
@@ -75,7 +75,7 @@ stateDiagram-v2
 
 **Formal spec**
 
-[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L74-L83)
+[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L74-L83)
 
 ```rust
 pub fn acknowledge(&mut self)
@@ -130,7 +130,7 @@ stateDiagram-v2
 
 **Formal spec**
 
-[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L74-L83)
+[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L74-L83)
 
 ```rust
 pub fn acknowledge(&mut self)
@@ -211,7 +211,7 @@ flowchart LR
 
 **Formal spec**
 
-[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L74-L83)
+[`src/models/alert.rs:74-83`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L74-L83)
 
 ```rust
 pub fn acknowledge(&mut self)
@@ -222,7 +222,7 @@ pub fn acknowledge(&mut self)
         same_identity(*old(self), *final(self)),
 ```
 
-[`src/models/alert.rs:65-71`](https://github.com/jellydn/logpilot/blob/9dc7aca/src/models/alert.rs#L65-L71)
+[`src/models/alert.rs:65-71`](https://github.com/jellydn/logpilot/blob/847af73/src/models/alert.rs#L65-L71)
 
 ```rust
 /// The alert's id, type, links, values, time of trigger, message and level are the same in a and b.
